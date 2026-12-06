@@ -145,9 +145,12 @@ function ProjectPanel({ project }: { project: Project }) {
 function AboutPanel() {
   return (
     <>
-      <div className="panel-text">
-        <h2>Benjamin Brahovic</h2>
-        <p className="panel-role">Réalisateur | Chef Opérateur</p>
+      <div className="panel-text panel-text-about">
+        {/* même typo que sa bande sur l’accueil */}
+        <div className="about-head">
+          <h2>Benjamin Brahovic</h2>
+          <p className="panel-role">Réalisateur | Chef Opérateur</p>
+        </div>
         <p className="panel-desc">
           L’innovation est mon terrain de jeu, mais l’humain reste mon point d’ancrage. Je crois fermement
           qu’une publicité réussie est celle qui brise les codes pour marquer les esprits durablement. Pour

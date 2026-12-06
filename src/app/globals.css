@@ -267,6 +267,20 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   font-size: clamp(13px, 1.05vw, 16px);
   line-height: 1.5;
 }
+/* bio : même typo que la bande du nom (grotesque grasse, rôle aligné sous la fin du nom) */
+.about-head {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.panel-text-about h2 {
+  font-family: var(--sans);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+.panel-text-about .panel-role { margin-top: .2em; }
+
 .panel-text h3 {
   margin: 1.4em 0 .35em;
   font-size: clamp(18px, 1.7vw, 26px);
