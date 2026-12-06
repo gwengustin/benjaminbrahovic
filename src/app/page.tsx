@@ -83,27 +83,93 @@ const projects: Project[] = [
   },
 ];
 
-// Panneaux navigables avec les flèches : 0 = Benjamin, 1..n = projets.
-const PANEL_COUNT = projects.length + 1;
-const ABOUT = 0;
+// ---------- Bandes ----------
+// L’ordre des bandes de haut en bas : 3 projets, Benjamin, 3 projets.
+type Row = { kind: "project"; project: Project } | { kind: "about" };
 
-type ProjectRowProps = { project: Project; onOpen: () => void; covered: boolean };
+const half = Math.ceil(projects.length / 2);
+const rows: Row[] = [
+  ...projects.slice(0, half).map((project) => ({ kind: "project" as const, project })),
+  { kind: "about" },
+  ...projects.slice(half).map((project) => ({ kind: "project" as const, project })),
+];
 
-function ProjectRow({ project, onOpen, covered }: ProjectRowProps) {
+// Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u ; le cadre fait 7,6 u
+// (valeur reprise dans --u de globals.css).
+const SIZES = rows.map((row) => (row.kind === "about" ? 1.6 : 1));
+const FRAME = SIZES.reduce((sum, size) => sum + size, 0);
+// Bande ouverte : tout le cadre moins une bande au-dessus et une en dessous.
+const OPEN = FRAME - 2;
+
+// Hauteurs et décalage vertical quand la bande `active` est ouverte : elle grandit
+// et pousse les autres vers le haut et le bas ; seules ses voisines restent visibles.
+function layout(active: number | null) {
+  const sizes = SIZES.map((size, i) => (i === active ? OPEN : size));
+  const starts = sizes.map((_, i) => sizes.slice(0, i).reduce((sum, size) => sum + size, 0));
+  const total = starts[starts.length - 1] + sizes[sizes.length - 1];
+  const offset = active === null ? 0 : Math.min(0, Math.max(FRAME - total, 1 - starts[active]));
+  const visible = sizes.map((size, i) => starts[i] + offset < FRAME - 0.01 && starts[i] + size + offset > 0.01);
+  return { sizes, offset, visible };
+}
+
+const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(4))})`;
+
+function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <button
-      type="button"
-      className="strip"
-      style={{ "--accent": project.accent } as CSSProperties}
-      onClick={onOpen}
-      inert={covered}
-    >
-      <Image src={project.image} alt="" fill sizes="100vw" />
-      <span className="strip-title">
-        <strong>{project.title}</strong>
-        <small>{project.role}</small>
-      </span>
-    </button>
+    <span className="strip-title">
+      <strong>{title}</strong>
+      <small>{subtitle}</small>
+    </span>
+  );
+}
+
+function ProjectPanel({ project }: { project: Project }) {
+  return (
+    <>
+      <div className="panel-text">
+        <h2>{project.title}</h2>
+        <p className="panel-role">{project.role}</p>
+        <p className="panel-meta">{project.year}</p>
+        <p className="panel-desc">{project.description}</p>
+        <a className="panel-link" href={project.url} target="_blank" rel="noreferrer">
+          Fiche Swiss Films ↗&#xFE0E;
+        </a>
+      </div>
+      <div className="panel-media">
+        <Image src={project.image} alt={project.title} fill sizes="(max-width: 800px) 90vw, 40vw" />
+      </div>
+    </>
+  );
+}
+
+function AboutPanel() {
+  return (
+    <>
+      <div className="panel-text">
+        <h2>Benjamin Brahovic</h2>
+        <p className="panel-role">Réalisateur | Chef Opérateur</p>
+        <p className="panel-desc">
+          L’innovation est mon terrain de jeu, mais l’humain reste mon point d’ancrage. Je crois fermement
+          qu’une publicité réussie est celle qui brise les codes pour marquer les esprits durablement. Pour
+          chaque projet, mon moteur reste le même&nbsp;: oser l’audace&nbsp;!
+        </p>
+        <h3>Contact</h3>
+        <a className="panel-mail" href={`mailto:${EMAIL}`}>
+          {EMAIL}
+        </a>
+      </div>
+      <div
+        className="panel-media panel-portrait"
+        style={
+          {
+            "--portrait": `url("${PORTRAIT_COLOR}")`,
+            "--portrait-fun": `url("${PORTRAIT_FUN}")`,
+          } as CSSProperties
+        }
+        role="img"
+        aria-label="Portrait de Benjamin Brahovic"
+      />
+    </>
   );
 }
 
@@ -113,7 +179,7 @@ export default function Home() {
   const close = useCallback(() => setActive(null), []);
   const step = useCallback(
     (delta: number) =>
-      setActive((current) => (current === null ? current : (current + delta + PANEL_COUNT) % PANEL_COUNT)),
+      setActive((current) => (current === null ? current : (current + delta + rows.length) % rows.length)),
     [],
   );
 
@@ -121,126 +187,95 @@ export default function Home() {
     if (active === null) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
-      if (event.key === "ArrowLeft") step(-1);
-      if (event.key === "ArrowRight") step(1);
+      if (event.key === "ArrowUp" || event.key === "ArrowLeft") step(-1);
+      if (event.key === "ArrowDown" || event.key === "ArrowRight") step(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [active, close, step]);
 
-  const half = Math.ceil(projects.length / 2);
-  const project = active !== null && active !== ABOUT ? projects[active - 1] : null;
-  const isOpen = active !== null;
-  // Panneau ouvert : seules la première et la dernière bande restent visibles et cliquables.
-  const isCovered = (index: number) => isOpen && index !== 0 && index !== projects.length - 1;
+  const { sizes, offset, visible } = layout(active);
 
   return (
     <main className="screen">
-      <header className="letterbox letterbox-top">
+      <header className="letterbox">
         <button type="button" onClick={close} aria-label="Benjamin Brahovic, retour à l’accueil">
           Benjamin Brahovic
         </button>
       </header>
 
       <div className="frame">
-        <div className="strips">
-          {projects.slice(0, half).map((p, i) => (
-            <ProjectRow key={p.title} project={p} onOpen={() => setActive(i + 1)} covered={isCovered(i)} />
-          ))}
-
-          <button
-            type="button"
-            className="strip strip-name"
-            style={
-              {
-                "--accent": NAME_ACCENT,
-                "--portrait": `url("${PORTRAIT_BW}")`,
-                "--portrait-hover": `url("${PORTRAIT_COLOR}")`,
-              } as CSSProperties
-            }
-            onClick={() => setActive(ABOUT)}
-            inert={isOpen}
-          >
-            <span className="strip-name-photo" aria-hidden="true" />
-            <span className="strip-name-photo strip-name-hover" aria-hidden="true" />
-            <span className="strip-title">
-              <strong>Benjamin Brahovic</strong>
-              <small>Réalisateur | Chef Opérateur</small>
-            </span>
-          </button>
-
-          {projects.slice(half).map((p, i) => (
-            <ProjectRow
-              key={p.title}
-              project={p}
-              onOpen={() => setActive(half + i + 1)}
-              covered={isCovered(half + i)}
-            />
-          ))}
-        </div>
-
-        {isOpen && (
-          <section
-            className="panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={project ? project.title : "Benjamin Brahovic"}
-          >
-            <button type="button" className="panel-arrow panel-home" onClick={close} aria-label="Retour à l’accueil">
-              ←
-            </button>
-
-            <div className="panel-body" key={active}>
-              {project ? (
-                <>
-                  <div className="panel-text">
-                    <h2>{project.title}</h2>
-                    <p className="panel-role">{project.role}</p>
-                    <p className="panel-meta">{project.year}</p>
-                    <p className="panel-desc">{project.description}</p>
-                    <a className="panel-link" href={project.url} target="_blank" rel="noreferrer">
-                      Fiche Swiss Films ↗&#xFE0E;
-                    </a>
-                  </div>
-                  <div className="panel-media">
-                    <Image src={project.image} alt={project.title} fill sizes="(max-width: 800px) 90vw, 40vw" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="panel-text">
-                    <h2>Benjamin Brahovic</h2>
-                    <p className="panel-role">Réalisateur | Chef Opérateur</p>
-                    <p className="panel-desc">
-                      L’innovation est mon terrain de jeu, mais l’humain reste mon point d’ancrage. Je crois
-                      fermement qu’une publicité réussie est celle qui brise les codes pour marquer les esprits
-                      durablement. Pour chaque projet, mon moteur reste le même&nbsp;: oser l’audace&nbsp;!
-                    </p>
-                    <h3>Contact</h3>
-                    <a className="panel-mail" href={`mailto:${EMAIL}`}>
-                      {EMAIL}
-                    </a>
-                  </div>
-                  <div
-                    className="panel-media panel-portrait"
+        <div
+          className="strips"
+          style={{ gridTemplateRows: sizes.map(u).join(" "), transform: `translateY(${u(offset)})` }}
+        >
+          {rows.map((row, i) => {
+            const isOpen = i === active;
+            const label = row.kind === "about" ? "Benjamin Brahovic" : row.project.title;
+            return (
+              <div
+                key={label}
+                className={`row ${row.kind === "about" ? "row-name" : ""} ${isOpen ? "is-open" : ""}`}
+                inert={!visible[i]}
+              >
+                {row.kind === "about" ? (
+                  <button
+                    type="button"
+                    className="strip strip-name"
                     style={
                       {
-                        "--portrait": `url("${PORTRAIT_COLOR}")`,
-                        "--portrait-fun": `url("${PORTRAIT_FUN}")`,
+                        "--accent": NAME_ACCENT,
+                        "--portrait": `url("${PORTRAIT_BW}")`,
+                        "--portrait-hover": `url("${PORTRAIT_COLOR}")`,
                       } as CSSProperties
                     }
-                    role="img"
-                    aria-label="Portrait de Benjamin Brahovic"
-                  />
-                </>
-              )}
-            </div>
+                    onClick={() => setActive(i)}
+                    inert={isOpen}
+                  >
+                    <span className="strip-name-photo" aria-hidden="true" />
+                    <span className="strip-name-photo strip-name-hover" aria-hidden="true" />
+                    <StripTitle title="Benjamin Brahovic" subtitle="Réalisateur | Chef Opérateur" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="strip"
+                    style={{ "--accent": row.project.accent } as CSSProperties}
+                    onClick={() => setActive(i)}
+                    inert={isOpen}
+                  >
+                    <Image src={row.project.image} alt="" fill sizes="100vw" />
+                    <StripTitle title={row.project.title} subtitle={row.project.role} />
+                  </button>
+                )}
 
-            <button type="button" className="panel-arrow panel-next" onClick={() => step(1)} aria-label="Projet suivant">
-              →
-            </button>
-          </section>
-        )}
+                {isOpen && (
+                  <section className="panel" role="region" aria-label={label}>
+                    <button
+                      type="button"
+                      className="panel-arrow panel-home"
+                      onClick={close}
+                      aria-label="Retour à l’accueil"
+                    >
+                      ←
+                    </button>
+                    <div className="panel-body">
+                      {row.kind === "about" ? <AboutPanel /> : <ProjectPanel project={row.project} />}
+                    </div>
+                    <button
+                      type="button"
+                      className="panel-arrow panel-next"
+                      onClick={() => step(1)}
+                      aria-label="Projet suivant"
+                    >
+                      →
+                    </button>
+                  </section>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="letterbox" aria-hidden="true" />

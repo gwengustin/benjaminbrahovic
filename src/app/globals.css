@@ -45,29 +45,39 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .letterbox a:hover, .letterbox button:hover { color: #fff; }
 
 .frame {
-  position: relative;
-  min-height: 0;
-}
-
-/* ---------- Bandes projets ---------- */
-
-.strips {
-  display: grid;
-  /* bande du nom 1,6× plus haute — garder en phase avec l’inset de .panel (6 + 1,6 = 7,6) */
-  grid-template-rows: 1fr 1fr 1fr 1.6fr 1fr 1fr 1fr;
-  height: 100%;
-}
-
-.strip {
-  --accent: #888;
+  /* unité de bande : le cadre fait 7,6 bandes (6 projets + la bande du nom, 1,6×) — cf. FRAME dans page.tsx */
+  --u: calc((100svh - 2 * var(--bar)) / 7.6);
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: #222;
+}
+
+/* ---------- Bandes ---------- */
+
+/* hauteurs des bandes et décalage calculés dans page.tsx (layout) :
+   la bande ouverte grandit et pousse les autres vers le haut et le bas */
+.strips {
+  display: grid;
+  transition: grid-template-rows .7s cubic-bezier(.65, 0, .35, 1), transform .7s cubic-bezier(.65, 0, .35, 1);
+}
+
+.row {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
   border-top: 1px solid rgba(255, 255, 255, .5);
+}
+.row:first-child { border-top: 0; }
+
+.strip {
+  --accent: #888;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #222;
   text-align: left;
 }
-.strip:first-child { border-top: 0; }
 
 .strip img {
   object-fit: cover;
@@ -105,14 +115,14 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   transform: translateY(-50%);
   transition: transform .35s var(--ease);
 }
-.strip:nth-child(odd) .strip-title {
+.row:nth-child(odd) .strip-title {
   left: auto;
   right: clamp(16px, 4vw, 64px);
   align-items: flex-end;
   text-align: right;
 }
 .strip:hover .strip-title { transform: translate(10px, -50%); }
-.strip:nth-child(odd):hover .strip-title { transform: translate(-10px, -50%); }
+.row:nth-child(odd) .strip:hover .strip-title { transform: translate(-10px, -50%); }
 
 .strip-title strong {
   font-family: var(--serif);
@@ -131,11 +141,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 /* ---------- Bande « Benjamin Brahovic » ---------- */
 
 /* liseré blanc pour la détacher des films */
-.strip-name {
-  background: #8a8a8a;
-  border-block: 3px solid #fff;
-}
-.strip-name + .strip { border-top: 0; }
+.row-name { border-block: 3px solid #fff; }
+.row-name + .row { border-top: 0; }
+.strip-name { background: #8a8a8a; }
 
 .strip-name-photo {
   position: absolute;
@@ -182,21 +190,23 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* ---------- Panneau (bio / projet) ---------- */
 
+/* bande ouverte : son titre s’efface tout de suite (sinon il traîne sous le panneau qui apparaît) */
+.row.is-open .strip-title { opacity: 0; transition: opacity .15s ease; }
+
+/* le panneau occupe la bande ouverte ; il apparaît pendant qu’elle s’agrandit */
 .panel {
   position: absolute;
-  z-index: 10;
-  /* laisse visibles la première et la dernière bande */
-  inset: calc(100% / 7.6) 0;
+  z-index: 2;
+  inset: 0;
   display: grid;
   grid-template-columns: clamp(52px, 7vw, 110px) 1fr clamp(52px, 7vw, 110px);
   align-items: center;
   background: var(--paper);
-  border-block: 1px solid rgba(255, 255, 255, .5);
-  animation: panel-open .55s var(--ease) both;
+  animation: panel-in .45s ease .15s both;
 }
-@keyframes panel-open {
-  from { clip-path: inset(42% 0 42% 0); }
-  to { clip-path: inset(0 0 0 0); }
+@keyframes panel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ← en haut à gauche : accueil · → en bas à droite : projet suivant */
@@ -325,14 +335,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   .strip-name .strip-title small { font-size: 12px; white-space: nowrap; }
 
   .panel {
-    inset: 0;
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    border: 0;
   }
   .panel-body {
     grid-template-columns: 1fr;
-    grid-template-rows: 38vh auto;
+    grid-template-rows: minmax(150px, 26vh) auto;
     padding: 0 20px 12px;
     overflow: auto;
   }
