@@ -98,18 +98,30 @@ const rows: Row[] = [
 // (valeur reprise dans --u de globals.css).
 const SIZES = rows.map((row) => (row.kind === "about" ? 1.6 : 1));
 const FRAME = SIZES.reduce((sum, size) => sum + size, 0);
-// Bande ouverte : tout le cadre moins une bande au-dessus et une en dessous.
-const OPEN = FRAME - 2;
+// Bandes qui restent visibles autour de la bande ouverte : une au-dessus et une en dessous,
+// ou les deux suivantes / précédentes pour la première / la dernière.
+function neighbours(active: number) {
+  if (active === 0) return [1, 2];
+  if (active === rows.length - 1) return [active - 2, active - 1];
+  return [active - 1, active + 1];
+}
 
-// Hauteurs et décalage vertical quand la bande `active` est ouverte : elle grandit
-// et pousse les autres vers le haut et le bas ; seules ses voisines restent visibles.
+// Hauteurs et décalage vertical quand la bande `active` est ouverte : elle grandit et pousse
+// les autres vers le haut et le bas. Ses voisines restent entières (la bande du nom garde
+// ses 1,6 u), la bande ouverte prend le reste du cadre.
 function layout(active: number | null) {
-  const sizes = SIZES.map((size, i) => (i === active ? OPEN : size));
-  const starts = sizes.map((_, i) => sizes.slice(0, i).reduce((sum, size) => sum + size, 0));
-  const total = starts[starts.length - 1] + sizes[sizes.length - 1];
-  const offset = active === null ? 0 : Math.min(0, Math.max(FRAME - total, 1 - starts[active]));
-  const visible = sizes.map((size, i) => starts[i] + offset < FRAME - 0.01 && starts[i] + size + offset > 0.01);
-  return { sizes, offset, visible };
+  if (active === null) {
+    return { sizes: SIZES, offset: 0, visible: SIZES.map(() => true), firstVisible: 0, lastVisible: rows.length - 1 };
+  }
+  const shown = neighbours(active);
+  const sizes = SIZES.map((size, i) =>
+    i === active ? FRAME - shown.reduce((sum, n) => sum + SIZES[n], 0) : size,
+  );
+  const firstVisible = Math.min(active, shown[0]);
+  const lastVisible = Math.max(active, shown[1]);
+  const offset = -sizes.slice(0, firstVisible).reduce((sum, size) => sum + size, 0);
+  const visible = sizes.map((_, i) => i === active || shown.includes(i));
+  return { sizes, offset, visible, firstVisible, lastVisible };
 }
 
 const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(4))})`;
@@ -197,7 +209,7 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, close, step]);
 
-  const { sizes, offset, visible } = layout(active);
+  const { sizes, offset, visible, firstVisible, lastVisible } = layout(active);
 
   return (
     <main className="screen">
@@ -218,7 +230,15 @@ export default function Home() {
             return (
               <div
                 key={label}
-                className={`row ${row.kind === "about" ? "row-name" : ""} ${isOpen ? "is-open" : ""}`}
+                className={[
+                  "row",
+                  row.kind === "about" && "row-name",
+                  isOpen && "is-open",
+                  i === firstVisible && "is-first",
+                  i === lastVisible && "is-last",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 inert={!visible[i]}
               >
                 {row.kind === "about" ? (
