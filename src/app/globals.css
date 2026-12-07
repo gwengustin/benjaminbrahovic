@@ -301,11 +301,11 @@ button {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* panneau de projet : le fond est là tout de suite, recouvert par l’image qui part de la bande
-   (voir ProjectPanel) ; seuls le texte et les flèches apparaissent en fondu autour d’elle */
-.panel-project { animation: none; }
-.panel-project .panel-body { animation: none; }
-.panel-project .panel-text { animation: panel-fade .45s ease .3s both; }
+/* le fond du panneau est là tout de suite, recouvert par l’image qui part de la bande
+   (voir useFlightFromStrip) ; seuls le texte et les flèches apparaissent en fondu autour d’elle */
+.panel-flight { animation: none; }
+.panel-flight .panel-body { animation: none; }
+.panel-flight .panel-text { animation: panel-fade .45s ease .3s both; }
 @keyframes arrow-in {
   from { opacity: 0; }
 }
@@ -414,6 +414,8 @@ button {
   background: transparent;
 }
 .panel.is-flying .panel-media-img { overflow: hidden; }
+/* pendant le trajet, l’image déborde de sa colonne (sur mobile, panel-body défile et la couperait) */
+.panel.is-flying .panel-body { overflow: visible; }
 .panel-media-tint {
   position: absolute;
   inset: 0;
@@ -424,10 +426,27 @@ button {
 }
 .panel-portrait {
   overflow: hidden;
-  background:
-    var(--portrait) 55% 35% / cover no-repeat,
-    radial-gradient(ellipse at 50% 40%, var(--color-portrait-panel-light), var(--color-portrait-panel-dark) 75%);
+  background: radial-gradient(ellipse at 50% 40%, var(--color-portrait-panel-light), var(--color-portrait-panel-dark) 75%);
 }
+/* cadrage repris dans home.tsx (panelPhotoRect) pour l’arrivée de la photo */
+.panel-portrait-photo {
+  position: absolute;
+  inset: 0;
+  background: var(--portrait) 55% 35% / cover no-repeat;
+}
+/* la photo noir et blanc de la bande, visible seulement au départ du trajet */
+.panel-portrait-bw {
+  background-image: var(--portrait-bw);
+  filter: grayscale(1) brightness(1.05);
+  opacity: 0;
+}
+/* pendant le trajet, chaque calque a la taille exacte de la photo (animée dans home.tsx) */
+.panel.is-flying .panel-portrait-photo {
+  inset: auto;
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+.panel.is-flying .panel-portrait::after { opacity: 0; }
 /* clin d’œil : la photo « fun » apparaît au survol */
 .panel-portrait::after {
   content: "";

@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 
 export type Project = {
   title: string;
@@ -96,15 +105,26 @@ function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
 const OPEN_MS = 700;
 const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
 
-// `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
-// qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
-// et perd son :hover.
-function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boolean }) {
-  const media = useRef<HTMLDivElement>(null);
+type Rect = { left: number; top: number; width: number; height: number };
+type Flight = { flyer: HTMLElement; strip: HTMLElement; from: Rect; to: Rect; timing: KeyframeAnimationOptions };
 
-  // À l’ouverture, l’image du panneau part exactement de la bande cliquée (même cadre, même
-  // gris, même teinte de survol) et glisse jusqu’à sa colonne en reprenant ses couleurs,
-  // pendant que la bande s’agrandit : on ne voit qu’une seule image du début à la fin.
+// Position d’un rectangle (coordonnées de l’écran) dans le repère d’un autre, en keyframe.
+const placeIn = (rect: Rect, origin: Rect) => ({
+  left: `${rect.left - origin.left}px`,
+  top: `${rect.top - origin.top}px`,
+  width: `${rect.width}px`,
+  height: `${rect.height}px`,
+});
+
+// À l’ouverture, l’image du panneau (.panel-media-img dans `media`) part exactement de la
+// bande cliquée et glisse jusqu’à sa colonne pendant que la bande s’agrandit : on ne voit
+// qu’une seule image du début à la fin. `source` donne le cadre de départ dans la bande,
+// `inside` anime le contenu de l’image pendant le trajet (teinte, cadrage…).
+function useFlightFromStrip(
+  media: RefObject<HTMLDivElement | null>,
+  inside: (flight: Flight) => Animation[],
+  source: (strip: HTMLElement) => Rect = (strip) => strip.getBoundingClientRect(),
+) {
   useLayoutEffect(() => {
     const box = media.current;
     const flyer = box?.querySelector<HTMLElement>(".panel-media-img");
@@ -114,26 +134,13 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     // Le panneau a déjà sa hauteur finale : `to` est la place définitive de l’image dans la bande.
-    const from = strip.getBoundingClientRect();
+    const from = source(strip);
     const to = box.getBoundingClientRect();
     const timing = { duration: OPEN_MS, easing: OPEN_EASING };
 
     panel.classList.add("is-flying");
-    const flight = flyer.animate(
-      [
-        {
-          top: `${from.top - to.top}px`,
-          left: `${from.left - to.left}px`,
-          width: `${from.width}px`,
-          height: `${from.height}px`,
-        },
-        { top: "0px", left: "0px", width: `${to.width}px`, height: `${to.height}px` },
-      ],
-      timing,
-    );
-    const animations = [flight];
-    const tint = flyer.querySelector(".panel-media-tint");
-    if (tint && fromStrip) animations.push(tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing));
+    const flight = flyer.animate([placeIn(from, to), placeIn(to, to)], timing);
+    const animations = [flight, ...inside({ flyer, strip, from, to, timing })];
 
     const land = () => panel.classList.remove("is-flying");
     flight.finished.then(land, () => {});
@@ -141,9 +148,22 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
       animations.forEach((animation) => animation.cancel());
       land();
     };
-    // Seulement à l’ouverture : `fromStrip` ne change pas tant que le panneau reste monté.
+    // Seulement à l’ouverture : les paramètres ne changent pas tant que le panneau reste monté.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
+
+// `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
+// qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
+// et perd son :hover.
+function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boolean }) {
+  const media = useRef<HTMLDivElement>(null);
+
+  // même gris, même teinte de survol que la bande, puis l’image reprend ses couleurs
+  useFlightFromStrip(media, ({ flyer, timing }) => {
+    const tint = flyer.querySelector(".panel-media-tint");
+    return tint && fromStrip ? [tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing)] : [];
+  });
 
   return (
     <>
@@ -166,7 +186,89 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
   );
 }
 
-function AboutPanel({ about }: { about: About }) {
+// Les portraits font 3984 × 2660 px. Leur cadrage dans la bande du nom et dans le panneau
+// reprend celui de globals.css (.strip-name-photo et .panel-portrait-photo) : à changer ensemble.
+const PHOTO_W = 3984;
+const PHOTO_H = 2660;
+
+// Où la photo est dessinée dans la bande du nom, en coordonnées de l’écran (zoom compris).
+function stripPhotoRect(photo: HTMLElement, strip: HTMLElement): Rect {
+  const box = photo.getBoundingClientRect();
+  const w = photo.offsetWidth;
+  const h = photo.offsetHeight;
+  const scale = w ? box.width / w : 1;
+  let width: number, x: number, y: number;
+  if (window.matchMedia("(max-width: 800px)").matches) {
+    // mobile : cover, centrée à 50 % 26 %
+    width = PHOTO_W * Math.max(w / PHOTO_W, h / PHOTO_H);
+    x = (w - width) * 0.5;
+    y = (h - (width * PHOTO_H) / PHOTO_W) * 0.26;
+  } else {
+    // ordinateur : max(140cqw, 1100px) de large, les yeux (29 % de la hauteur) au milieu de la bande
+    width = Math.max(1.4 * strip.clientWidth, 1100);
+    x = 0;
+    y = strip.clientHeight / 2 - 0.29 * ((width * PHOTO_H) / PHOTO_W);
+  }
+  return {
+    left: box.left + x * scale,
+    top: box.top + y * scale,
+    width: width * scale,
+    height: ((width * PHOTO_H) / PHOTO_W) * scale,
+  };
+}
+
+// Où la photo est dessinée dans le panneau : cover, centrée à 55 % 35 %.
+function panelPhotoRect(box: Rect): Rect {
+  const k = Math.max(box.width / PHOTO_W, box.height / PHOTO_H);
+  const width = PHOTO_W * k;
+  const height = PHOTO_H * k;
+  return {
+    left: box.left + (box.width - width) * 0.55,
+    top: box.top + (box.height - height) * 0.35,
+    width,
+    height,
+  };
+}
+
+const intersect = (a: Rect, b: DOMRect): Rect => {
+  const left = Math.max(a.left, b.left);
+  const top = Math.max(a.top, b.top);
+  return {
+    left,
+    top,
+    width: Math.min(a.left + a.width, b.right) - left,
+    height: Math.min(a.top + a.height, b.bottom) - top,
+  };
+};
+
+function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) {
+  const media = useRef<HTMLDivElement>(null);
+
+  // Comme pour les projets, le portrait part de la bande du nom : le cadre glisse jusqu’à sa
+  // colonne et la photo passe de son cadrage dans la bande (sur les yeux) à celui du panneau,
+  // en noir et blanc au départ si la bande n’était pas survolée.
+  useFlightFromStrip(
+    media,
+    ({ flyer, strip, from, to, timing }) => {
+      const photo = strip.querySelector<HTMLElement>(".strip-name-photo");
+      if (!photo) return [];
+      const start = placeIn(stripPhotoRect(photo, strip), from);
+      const end = placeIn(panelPhotoRect(to), to);
+      const animations = [...flyer.querySelectorAll<HTMLElement>(".panel-portrait-photo")].map((layer) =>
+        layer.animate([start, end], timing),
+      );
+      const bw = flyer.querySelector(".panel-portrait-bw");
+      if (bw && !fromStrip) animations.push(bw.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+      return animations;
+    },
+    // le cadre part de la partie visible de la photo (sur mobile, la moitié droite de la bande)
+    (strip) => {
+      const photo = strip.querySelector<HTMLElement>(".strip-name-photo");
+      const rect = strip.getBoundingClientRect();
+      return photo ? intersect(photo.getBoundingClientRect(), rect) : rect;
+    },
+  );
+
   return (
     <>
       <div className="panel-text panel-text-about">
@@ -189,17 +291,23 @@ function AboutPanel({ about }: { about: About }) {
           {about.email}
         </a>
       </div>
-      <div
-        className="panel-media panel-portrait"
-        style={
-          {
-            "--portrait": `url("${about.portrait}")`,
-            "--portrait-fun": `url("${about.portraitFun}")`,
-          } as CSSProperties
-        }
-        role="img"
-        aria-label="Portrait de Benjamin Brahovic"
-      />
+      <div className="panel-media" ref={media}>
+        <div
+          className="panel-media-img panel-portrait"
+          style={
+            {
+              "--portrait": `url("${about.portrait}")`,
+              "--portrait-bw": `url("${about.portraitBw}")`,
+              "--portrait-fun": `url("${about.portraitFun}")`,
+            } as CSSProperties
+          }
+          role="img"
+          aria-label="Portrait de Benjamin Brahovic"
+        >
+          <span className="panel-portrait-photo" aria-hidden="true" />
+          <span className="panel-portrait-photo panel-portrait-bw" aria-hidden="true" />
+        </div>
+      </div>
     </>
   );
 }
@@ -356,7 +464,7 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
 
                 {isOpen && (
                   <section
-                    className={row.kind === "about" ? "panel" : "panel panel-project"}
+                    className="panel panel-flight"
                     style={{ height: tracks[i] }}
                     role="region"
                     aria-label={label}
@@ -370,7 +478,7 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
                       ←
                     </button>
                     <div className="panel-body">
-                      {row.kind === "about" ? <AboutPanel about={about} /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
+                      {row.kind === "about" ? <AboutPanel about={about} fromStrip={fromStrip} /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
                     </div>
                     <button
                       type="button"
