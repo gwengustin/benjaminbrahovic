@@ -378,11 +378,15 @@ button {
   flex-direction: column;
   align-items: flex-end;
 }
+/* le nom tient toujours sur une ligne : sa taille suit la largeur de la colonne de texte */
+.panel-text-about { container-type: inline-size; }
 .panel-text-about h2 {
   font-family: var(--sans);
+  font-size: min(64px, 11cqi);
   font-weight: 800;
   letter-spacing: -.035em;
   line-height: 1;
+  white-space: nowrap;
 }
 .panel-text-about .panel-role { margin-top: .45em; }
 
