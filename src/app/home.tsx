@@ -37,7 +37,8 @@ export type About = {
 
 // Espaces insécables de la typographie française, posées à l’affichage : la bio est saisie
 // dans Pages CMS avec des espaces ordinaires.
-const frenchSpacing = (text: string) => text.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+const frenchSpacing = (text: string) =>
+  text.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 
 // ---------- Bandes ----------
 // L’ordre des bandes de haut en bas : 3 projets, Benjamin, 3 projets.
@@ -46,23 +47,31 @@ type Row = { kind: "project"; project: Project } | { kind: "about" };
 function buildRows(projects: Project[]): Row[] {
   const half = Math.ceil(projects.length / 2);
   return [
-    ...projects.slice(0, half).map((project) => ({ kind: "project" as const, project })),
+    ...projects
+      .slice(0, half)
+      .map((project) => ({ kind: "project" as const, project })),
     { kind: "about" },
-    ...projects.slice(half).map((project) => ({ kind: "project" as const, project })),
+    ...projects
+      .slice(half)
+      .map((project) => ({ kind: "project" as const, project })),
   ];
 }
 
 // Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u. Entre deux bandes, un filet
 // de --line-w : --u dans globals.css se calcule à partir de ces deux nombres (frameVars).
 const rowSize = (row: Row) => (row.kind === "about" ? 1.6 : 1);
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+const sum = (values: number[]) =>
+  values.reduce((total, value) => total + value, 0);
 
 // Une longueur CSS de `units` unités de bande et `lines` filets.
 const length = (units: number, lines = 0) =>
   `calc(var(--u) * ${Number(units.toFixed(4))} + var(--line-w) * ${lines})`;
 
 function frameVars(rows: Row[]) {
-  return { "--frame-units": sum(rows.map(rowSize)), "--frame-lines": rows.length - 1 } as CSSProperties;
+  return {
+    "--frame-units": sum(rows.map(rowSize)),
+    "--frame-lines": rows.length - 1,
+  } as CSSProperties;
 }
 
 // Bandes qui restent visibles autour de la bande ouverte : une au-dessus et une en dessous,
@@ -79,12 +88,18 @@ function neighbours(active: number, count: number) {
 function layout(rows: Row[], active: number | null) {
   const base = rows.map(rowSize);
   if (active === null) {
-    return { tracks: base.map((size) => length(size)), offset: length(0), visible: base.map(() => true) };
+    return {
+      tracks: base.map((size) => length(size)),
+      offset: length(0),
+      visible: base.map(() => true),
+    };
   }
   const shown = neighbours(active, rows.length);
   const hiddenLines = rows.length - 1 - shown.length;
   const tracks = base.map((size, i) =>
-    i === active ? length(sum(base) - sum(shown.map((n) => base[n])), hiddenLines) : length(size),
+    i === active
+      ? length(sum(base) - sum(shown.map((n) => base[n])), hiddenLines)
+      : length(size),
   );
   // on remonte de toutes les bandes au-dessus de la première visible, et de leurs filets
   const firstVisible = Math.min(active, shown[0]);
@@ -107,7 +122,13 @@ const OPEN_MS = 700;
 const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
 
 type Rect = { left: number; top: number; width: number; height: number };
-type Flight = { flyer: HTMLElement; strip: HTMLElement; from: Rect; to: Rect; timing: KeyframeAnimationOptions };
+type Flight = {
+  flyer: HTMLElement;
+  strip: HTMLElement;
+  from: Rect;
+  to: Rect;
+  timing: KeyframeAnimationOptions;
+};
 
 // Position d’un rectangle (coordonnées de l’écran) dans le repère d’un autre, en keyframe.
 const placeIn = (rect: Rect, origin: Rect) => ({
@@ -124,7 +145,8 @@ const placeIn = (rect: Rect, origin: Rect) => ({
 function useFlightFromStrip(
   media: RefObject<HTMLDivElement | null>,
   inside: (flight: Flight) => Animation[],
-  source: (strip: HTMLElement) => Rect = (strip) => strip.getBoundingClientRect(),
+  source: (strip: HTMLElement) => Rect = (strip) =>
+    strip.getBoundingClientRect(),
 ) {
   useLayoutEffect(() => {
     const box = media.current;
@@ -157,13 +179,21 @@ function useFlightFromStrip(
 // `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
 // qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
 // et perd son :hover.
-function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boolean }) {
+function ProjectPanel({
+  project,
+  fromStrip,
+}: {
+  project: Project;
+  fromStrip: boolean;
+}) {
   const media = useRef<HTMLDivElement>(null);
 
   // même gris, même teinte de survol que la bande, puis l’image reprend ses couleurs
   useFlightFromStrip(media, ({ flyer, timing }) => {
     const tint = flyer.querySelector(".panel-media-tint");
-    return tint && fromStrip ? [tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing)] : [];
+    return tint && fromStrip
+      ? [tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing)]
+      : [];
   });
 
   return (
@@ -173,13 +203,25 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
         <p className="panel-role">{project.role}</p>
         <p className="panel-meta">{project.year}</p>
         <p className="panel-desc">{project.description}</p>
-        <a className="panel-link" href={project.url} target="_blank" rel="noreferrer">
+        <a
+          className="panel-link"
+          href={project.url}
+          target="_blank"
+          rel="noreferrer"
+        >
           {project.linkLabel} ↗&#xFE0E;
         </a>
       </div>
-      <div className="panel-media" ref={media} style={{ "--accent": project.accent } as CSSProperties}>
+      <div
+        className="panel-media"
+        ref={media}
+        style={{ "--accent": project.accent } as CSSProperties}
+      >
         <div className="panel-media-img">
-          <ProjectGallery key={`${project.title}-${project.image}`} project={project} />
+          <ProjectGallery
+            key={`${project.title}-${project.image}`}
+            project={project}
+          />
           <span className="panel-media-tint" aria-hidden="true" />
         </div>
       </div>
@@ -242,7 +284,13 @@ const intersect = (a: Rect, b: DOMRect): Rect => {
   };
 };
 
-function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) {
+function AboutPanel({
+  about,
+  fromStrip,
+}: {
+  about: About;
+  fromStrip: boolean;
+}) {
   const media = useRef<HTMLDivElement>(null);
 
   // Comme pour les projets, le portrait part de la bande du nom : le cadre glisse jusqu’à sa
@@ -255,11 +303,12 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
       if (!photo) return [];
       const start = placeIn(stripPhotoRect(photo, strip), from);
       const end = placeIn(panelPhotoRect(to), to);
-      const animations = [...flyer.querySelectorAll<HTMLElement>(".panel-portrait-photo")].map((layer) =>
-        layer.animate([start, end], timing),
-      );
+      const animations = [
+        ...flyer.querySelectorAll<HTMLElement>(".panel-portrait-photo"),
+      ].map((layer) => layer.animate([start, end], timing));
       const bw = flyer.querySelector(".panel-portrait-bw");
-      if (bw && !fromStrip) animations.push(bw.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+      if (bw && !fromStrip)
+        animations.push(bw.animate([{ opacity: 1 }, { opacity: 0 }], timing));
       return animations;
     },
     // le cadre part de la partie visible de la photo (sur mobile, la moitié droite de la bande)
@@ -287,15 +336,15 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
               {frenchSpacing(paragraph)}
             </p>
           ))}
+        {about.cv && (
+          <a className="panel-link" href={about.cv} download>
+            Télécharger le CV ↓&#xFE0E;
+          </a>
+        )}
         <h3>Contact</h3>
         <a className="panel-mail" href={`mailto:${about.email}`}>
           {about.email}
         </a>
-        {about.cv && (
-          <a className="panel-mail panel-cv" href={about.cv} download>
-            Télécharger le CV ↓&#xFE0E;
-          </a>
-        )}
       </div>
       <div className="panel-media" ref={media}>
         <div
@@ -311,7 +360,10 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
           aria-label="Portrait de Benjamin Brahovic"
         >
           <span className="panel-portrait-photo" aria-hidden="true" />
-          <span className="panel-portrait-photo panel-portrait-bw" aria-hidden="true" />
+          <span
+            className="panel-portrait-photo panel-portrait-bw"
+            aria-hidden="true"
+          />
         </div>
       </div>
     </>
@@ -320,16 +372,23 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
 
 function ProjectGallery({ project }: { project: Project }) {
   const gallery = useMemo(() => {
-    const extraImages = Array.isArray(project.images) ? project.images.filter(Boolean) : [];
+    const extraImages = Array.isArray(project.images)
+      ? project.images.filter(Boolean)
+      : [];
     return Array.from(new Set([project.image, ...extraImages]));
   }, [project.image, project.images]);
   const [current, setCurrent] = useState(0);
-  const [orientation, setOrientation] = useState<"portrait" | "landscape" | null>(null);
+  const [orientation, setOrientation] = useState<
+    "portrait" | "landscape" | null
+  >(null);
   const [timerKey, setTimerKey] = useState(0);
 
-  const show = useCallback((delta: number) => {
-    setCurrent((index) => (index + delta + gallery.length) % gallery.length);
-  }, [gallery.length]);
+  const show = useCallback(
+    (delta: number) => {
+      setCurrent((index) => (index + delta + gallery.length) % gallery.length);
+    },
+    [gallery.length],
+  );
 
   const advance = useCallback(() => {
     setOrientation(null);
@@ -362,11 +421,16 @@ function ProjectGallery({ project }: { project: Project }) {
         className={`project-gallery-image${orientation ? ` is-${orientation}` : ""}`}
         onLoad={(event) => {
           const image = event.currentTarget;
-          setOrientation(image.naturalWidth > image.naturalHeight ? "landscape" : "portrait");
+          setOrientation(
+            image.naturalWidth > image.naturalHeight ? "landscape" : "portrait",
+          );
         }}
       />
       {gallery.length > 1 && (
-        <div className="project-gallery-dots" aria-label={`${gallery.length} images`}>
+        <div
+          className="project-gallery-dots"
+          aria-label={`${gallery.length} images`}
+        >
           {gallery.map((image, index) => (
             <button
               type="button"
@@ -388,7 +452,13 @@ function ProjectGallery({ project }: { project: Project }) {
   );
 }
 
-export default function Home({ projects, about }: { projects: Project[]; about: About }) {
+export default function Home({
+  projects,
+  about,
+}: {
+  projects: Project[];
+  about: About;
+}) {
   const rows = useMemo(() => buildRows(projects), [projects]);
   const [active, setActive] = useState<number | null>(null);
   const [fromStrip, setFromStrip] = useState(false);
@@ -401,7 +471,11 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
   const step = useCallback(
     (delta: number) => {
       setFromStrip(false);
-      setActive((current) => (current === null ? current : (current + delta + rows.length) % rows.length));
+      setActive((current) =>
+        current === null
+          ? current
+          : (current + delta + rows.length) % rows.length,
+      );
     },
     [rows.length],
   );
@@ -422,16 +496,27 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
   return (
     <main className="screen">
       <header className="letterbox">
-        <button type="button" onClick={close} aria-label="Benjamin Brahovic, retour à l’accueil">
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Benjamin Brahovic, retour à l’accueil"
+        >
           Benjamin Brahovic
         </button>
       </header>
 
       <div className="frame" style={frameVars(rows)}>
-        <div className="strips" style={{ gridTemplateRows: tracks.join(" "), transform: `translateY(${offset})` }}>
+        <div
+          className="strips"
+          style={{
+            gridTemplateRows: tracks.join(" "),
+            transform: `translateY(${offset})`,
+          }}
+        >
           {rows.map((row, i) => {
             const isOpen = i === active;
-            const label = row.kind === "about" ? "Benjamin Brahovic" : row.project.title;
+            const label =
+              row.kind === "about" ? "Benjamin Brahovic" : row.project.title;
             return (
               <div
                 key={label}
@@ -452,8 +537,14 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
                     inert={isOpen}
                   >
                     <span className="strip-name-photo" aria-hidden="true" />
-                    <span className="strip-name-photo strip-name-hover" aria-hidden="true" />
-                    <StripTitle title="Benjamin Brahovic" subtitle={about.role} />
+                    <span
+                      className="strip-name-photo strip-name-hover"
+                      aria-hidden="true"
+                    />
+                    <StripTitle
+                      title="Benjamin Brahovic"
+                      subtitle={about.role}
+                    />
                   </button>
                 ) : (
                   <button
@@ -464,7 +555,10 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
                     inert={isOpen}
                   >
                     <Image src={row.project.image} alt="" fill sizes="100vw" />
-                    <StripTitle title={row.project.title} subtitle={row.project.role} />
+                    <StripTitle
+                      title={row.project.title}
+                      subtitle={row.project.role}
+                    />
                   </button>
                 )}
 
@@ -484,7 +578,14 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
                       ←
                     </button>
                     <div className="panel-body">
-                      {row.kind === "about" ? <AboutPanel about={about} fromStrip={fromStrip} /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
+                      {row.kind === "about" ? (
+                        <AboutPanel about={about} fromStrip={fromStrip} />
+                      ) : (
+                        <ProjectPanel
+                          project={row.project}
+                          fromStrip={fromStrip}
+                        />
+                      )}
                     </div>
                     <button
                       type="button"

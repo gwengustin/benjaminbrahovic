@@ -22,21 +22,25 @@
   --palette-grey-200: #ccc;
 
   /* ---- Couleurs par rôle ---- */
-  --color-bg: var(--palette-black);                /* écran, bandes noires cinéma */
-  --color-text: var(--palette-ink);                /* texte sur fond clair */
-  --color-text-inverse: var(--palette-white);      /* texte sur les photos */
-  --color-text-muted: var(--palette-grey-500);     /* bandeau du haut */
+  --color-bg: var(--palette-black); /* écran, bandes noires cinéma */
+  --color-text: var(--palette-ink); /* texte sur fond clair */
+  --color-text-inverse: var(--palette-white); /* texte sur les photos */
+  --color-text-muted: var(--palette-grey-500); /* bandeau du haut */
   --color-text-muted-hover: var(--palette-white);
-  --color-surface: var(--palette-paper);           /* panneaux ouverts */
-  --color-strip: var(--palette-grey-900);          /* fond d’une bande sous sa photo */
-  --color-line: var(--palette-grey-550);           /* filet entre les bandes */
+  --color-surface: var(--palette-paper); /* panneaux ouverts */
+  --color-strip: var(--palette-grey-900); /* fond d’une bande sous sa photo */
+  --color-line: var(--palette-grey-550); /* filet entre les bandes */
   --color-focus: var(--palette-white);
-  --color-placeholder: var(--palette-grey-200);    /* image pas encore chargée */
-  --color-accent-default: var(--palette-grey-500); /* teinte de survol si la bande n’en a pas */
-  --color-name-band: var(--palette-grey-500);      /* bande « Benjamin Brahovic » */
+  --color-placeholder: var(--palette-grey-200); /* image pas encore chargée */
+  --color-accent-default: var(
+    --palette-grey-500
+  ); /* teinte de survol si la bande n’en a pas */
+  --color-name-band: var(--palette-grey-500); /* bande « Benjamin Brahovic » */
   --color-name-band-mobile: var(--palette-grey-400);
-  --color-name-accent: var(--palette-coral);       /* sa teinte de survol */
-  --color-portrait-light: var(--palette-grey-300); /* dégradé derrière les portraits */
+  --color-name-accent: var(--palette-coral); /* sa teinte de survol */
+  --color-portrait-light: var(
+    --palette-grey-300
+  ); /* dégradé derrière les portraits */
   --color-portrait-dark: var(--palette-grey-600);
   --color-portrait-panel-light: var(--palette-grey-250);
   --color-portrait-panel-dark: var(--palette-grey-450);
@@ -48,12 +52,20 @@
   --space-5: 20px;
 
   /* ---- Espacements fluides (suivent la taille de l’écran) ---- */
-  --space-gutter: clamp(16px, 3vw, 44px);     /* marges du bandeau du haut */
-  --space-inset: clamp(16px, 4vw, 64px);      /* titres des bandes depuis le bord */
-  --space-rail: clamp(52px, 7vw, 110px);      /* colonnes des flèches d’un panneau */
-  --space-column-gap: clamp(20px, 4vw, 64px); /* entre texte et image d’un panneau */
-  --space-panel-y: clamp(18px, 4vh, 40px);    /* marge haute et basse d’un panneau */
-  --space-arrow-y: clamp(14px, 3vh, 32px);    /* zone cliquable des flèches */
+  --space-gutter: clamp(16px, 3vw, 44px); /* marges du bandeau du haut */
+  --space-inset: clamp(16px, 4vw, 64px); /* titres des bandes depuis le bord */
+  --space-rail: clamp(52px, 7vw, 110px); /* colonnes des flèches d’un panneau */
+  --space-column-gap: clamp(
+    20px,
+    4vw,
+    64px
+  ); /* entre texte et image d’un panneau */
+  --space-panel-y: clamp(
+    18px,
+    4vh,
+    40px
+  ); /* marge haute et basse d’un panneau */
+  --space-arrow-y: clamp(14px, 3vh, 32px); /* zone cliquable des flèches */
 
   /* ---- Petits déplacements des survols et apparitions ---- */
   --shift-sm: 6px;
@@ -61,7 +73,7 @@
 
   /* ---- Mise en page ---- */
   --bar: clamp(28px, 5.5vh, 56px); /* épaisseur des bandes noires cinéma */
-  --line-w: 1px;                   /* épaisseur du filet entre les bandes */
+  --line-w: 1px; /* épaisseur du filet entre les bandes */
   --focus-w: 2px;
 
   /* ---- Typographie ---- */
@@ -69,20 +81,36 @@
   --sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* ---- Mouvement ---- */
-  --ease: cubic-bezier(.2, .7, .2, 1);
-  --ease-open: cubic-bezier(.65, 0, .35, 1); /* ouverture d’une bande (OPEN_EASING dans home.tsx) */
-  --duration-open: .7s;                      /* idem (OPEN_MS) */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-open: cubic-bezier(
+    0.65,
+    0,
+    0.35,
+    1
+  ); /* ouverture d’une bande (OPEN_EASING dans home.tsx) */
+  --duration-open: 0.7s; /* idem (OPEN_MS) */
 }
 
 /* ---------- Base ---------- */
 
-*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
 html {
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
-html, body { width: 100%; height: 100%; }
+html,
+body {
+  width: 100%;
+  height: 100%;
+}
 body {
   background: var(--color-bg);
   color: var(--color-text);
@@ -90,9 +118,26 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
-a { color: inherit; text-decoration: inherit; }
-img, svg, video { display: block; max-width: 100%; height: auto; }
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
 button {
   font: inherit;
   color: inherit;
@@ -121,13 +166,23 @@ button {
   font-size: 10px;
   font-weight: 600;
 }
-.letterbox a, .letterbox button { text-decoration: none; transition: color .2s ease; }
-.letterbox a:hover, .letterbox button:hover { color: var(--color-text-muted-hover); }
+.letterbox a,
+.letterbox button {
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.letterbox a:hover,
+.letterbox button:hover {
+  color: var(--color-text-muted-hover);
+}
 
 .frame {
   /* unité de bande : la hauteur du cadre, moins les filets, divisée par le nombre d’unités
      (--frame-units et --frame-lines viennent de home.tsx : 7,6 unités et 6 filets aujourd’hui) */
-  --u: calc((100svh - 2 * var(--bar) - var(--frame-lines) * var(--line-w)) / var(--frame-units));
+  --u: calc(
+    (100svh - 2 * var(--bar) - var(--frame-lines) * var(--line-w)) /
+      var(--frame-units)
+  );
   position: relative;
   min-height: 0;
   overflow: hidden;
@@ -166,9 +221,11 @@ button {
 
 .strip img {
   object-fit: cover;
-  filter: grayscale(1) contrast(.85) brightness(.72);
+  filter: grayscale(1) contrast(0.85) brightness(0.72);
   transform: scale(1.02);
-  transition: filter .35s ease, transform .8s var(--ease);
+  transition:
+    filter 0.35s ease,
+    transform 0.8s var(--ease);
 }
 
 /* teinte de couleur au survol */
@@ -179,14 +236,21 @@ button {
   background: var(--accent);
   mix-blend-mode: multiply;
   opacity: 0;
-  transition: opacity .3s ease;
+  transition: opacity 0.3s ease;
 }
-.strip:hover::after, .strip:focus-visible::after { opacity: .9; }
-.strip:hover img, .strip:focus-visible img {
-  filter: grayscale(1) contrast(.95) brightness(.95);
+.strip:hover::after,
+.strip:focus-visible::after {
+  opacity: 0.9;
+}
+.strip:hover img,
+.strip:focus-visible img {
+  filter: grayscale(1) contrast(0.95) brightness(0.95);
   transform: scale(1.06);
 }
-.strip:focus-visible { outline: var(--focus-w) solid var(--color-focus); outline-offset: calc(-1 * var(--space-1)); }
+.strip:focus-visible {
+  outline: var(--focus-w) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--space-1));
+}
 
 .strip-title {
   position: absolute;
@@ -196,9 +260,9 @@ button {
   display: flex;
   flex-direction: column;
   color: var(--color-text-inverse);
-  line-height: .95;
+  line-height: 0.95;
   transform: translateY(-50%);
-  transition: transform .35s var(--ease);
+  transition: transform 0.35s var(--ease);
 }
 .row:nth-child(odd) .strip-title {
   left: auto;
@@ -206,8 +270,12 @@ button {
   align-items: flex-end;
   text-align: right;
 }
-.strip:hover .strip-title { transform: translate(var(--shift-md), -50%); }
-.row:nth-child(odd) .strip:hover .strip-title { transform: translate(calc(-1 * var(--shift-md)), -50%); }
+.strip:hover .strip-title {
+  transform: translate(var(--shift-md), -50%);
+}
+.row:nth-child(odd) .strip:hover .strip-title {
+  transform: translate(calc(-1 * var(--shift-md)), -50%);
+}
 
 /* titres des films en Junicode : œil plus petit que la plupart des serifs, d’où une taille
    un peu plus grande et un interlettrage à peine resserré */
@@ -215,15 +283,16 @@ button {
   font-family: var(--serif);
   font-size: clamp(24px, 5.8vh, 58px);
   font-weight: 700;
-  letter-spacing: -.012em;
+  letter-spacing: -0.012em;
 }
 .strip-title small {
-  margin-top: .55em;
+  margin-top: 0.55em;
   font-size: clamp(9px, 1.3vh, 12px);
 }
 /* rôles de Benjamin : même typo partout (bandes des films, bande du nom, panneaux),
    grotesque grasse ; seule la taille change selon l’endroit */
-.strip-title small, .panel-role {
+.strip-title small,
+.panel-role {
   font-family: var(--sans);
   font-weight: 700;
 }
@@ -240,27 +309,42 @@ button {
    des photos, 3984 × 2660 px) tombe au centre de la bande, quelle que soit la taille d’écran */
 .strip-name-photo {
   --photo-w: max(140cqw, 1100px);
-  --photo-pos: 0% calc(50cqh - .29 * var(--photo-w) * 2660 / 3984);
+  --photo-pos: 0% calc(50cqh - 0.29 * var(--photo-w) * 2660 / 3984);
   position: absolute;
   inset: 0;
   background:
     var(--portrait) var(--photo-pos) / var(--photo-w) auto no-repeat,
-    radial-gradient(ellipse at 60% 50%, var(--color-portrait-light), var(--color-portrait-dark) 70%);
+    radial-gradient(
+      ellipse at 60% 50%,
+      var(--color-portrait-light),
+      var(--color-portrait-dark) 70%
+    );
   filter: grayscale(1) brightness(1.05);
   transform: scale(1.02);
-  transition: opacity .4s ease, filter .35s ease, transform .8s var(--ease);
+  transition:
+    opacity 0.4s ease,
+    filter 0.35s ease,
+    transform 0.8s var(--ease);
 }
 /* au survol : photo rose avec le cadre sur l’œil */
 .strip-name-hover {
-  background: var(--portrait-hover) var(--photo-pos) / var(--photo-w) auto no-repeat, var(--accent);
+  background:
+    var(--portrait-hover) var(--photo-pos) / var(--photo-w) auto no-repeat,
+    var(--accent);
   filter: none;
   opacity: 0;
 }
 .strip-name:hover .strip-name-photo,
-.strip-name:focus-visible .strip-name-photo { transform: scale(1.06); }
+.strip-name:focus-visible .strip-name-photo {
+  transform: scale(1.06);
+}
 .strip-name:hover .strip-name-hover,
-.strip-name:focus-visible .strip-name-hover { opacity: 1; }
-.strip-name::after { display: none; }
+.strip-name:focus-visible .strip-name-hover {
+  opacity: 1;
+}
+.strip-name::after {
+  display: none;
+}
 
 /* typo à part : grotesque grasse noire, rôle aligné sous la fin du nom */
 .strip-name .strip-title {
@@ -273,17 +357,20 @@ button {
   font-family: var(--sans);
   font-size: clamp(30px, 8vh, 88px);
   font-weight: 800;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 .strip-name .strip-title small {
-  margin-top: .45em;
+  margin-top: 0.45em;
   font-size: clamp(10px, 1.6vh, 15px);
 }
 
 /* ---------- Panneau (bio / projet) ---------- */
 
 /* bande ouverte : son titre s’efface tout de suite (sinon il traîne sous le panneau qui apparaît) */
-.row.is-open .strip-title { opacity: 0; transition: opacity .15s ease; }
+.row.is-open .strip-title {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
 
 /* le panneau occupe la bande ouverte ; il apparaît pendant qu’elle s’agrandit.
    Il a d’emblée sa hauteur finale (fixée dans home.tsx) : la bande le dévoile en grandissant. */
@@ -295,19 +382,31 @@ button {
   grid-template-columns: var(--space-rail) 1fr var(--space-rail);
   align-items: center;
   background: var(--color-surface);
-  animation: panel-in .45s ease .15s both;
+  animation: panel-in 0.45s ease 0.15s both;
 }
 @keyframes panel-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 /* le fond du panneau est là tout de suite, recouvert par l’image qui part de la bande
    (voir useFlightFromStrip) ; seuls le texte et les flèches apparaissent en fondu autour d’elle */
-.panel-flight { animation: none; }
-.panel-flight .panel-body { animation: none; }
-.panel-flight .panel-text { animation: panel-fade .45s ease .3s both; }
+.panel-flight {
+  animation: none;
+}
+.panel-flight .panel-body {
+  animation: none;
+}
+.panel-flight .panel-text {
+  animation: panel-fade 0.45s ease 0.3s both;
+}
 @keyframes arrow-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 
 /* ← en haut à gauche : projet précédent · → en bas à droite : projet suivant */
@@ -317,13 +416,25 @@ button {
   font-size: clamp(30px, 3.4vw, 48px);
   font-weight: 300;
   line-height: 1;
-  transition: transform .25s var(--ease), opacity .2s ease;
-  opacity: .85;
+  transition:
+    transform 0.25s var(--ease),
+    opacity 0.2s ease;
+  opacity: 0.85;
 }
-.panel-home { align-self: start; }
-.panel-next { align-self: end; }
-.panel-home:hover { transform: translateX(calc(-1 * var(--shift-sm))); opacity: 1; }
-.panel-next:hover { transform: translateX(var(--shift-sm)); opacity: 1; }
+.panel-home {
+  align-self: start;
+}
+.panel-next {
+  align-self: end;
+}
+.panel-home:hover {
+  transform: translateX(calc(-1 * var(--shift-sm)));
+  opacity: 1;
+}
+.panel-next:hover {
+  transform: translateX(var(--shift-sm));
+  opacity: 1;
+}
 
 .panel-body {
   display: grid;
@@ -331,11 +442,17 @@ button {
   gap: var(--space-column-gap);
   height: 100%;
   padding-block: var(--space-panel-y);
-  animation: panel-fade .45s ease .12s both;
+  animation: panel-fade 0.45s ease 0.12s both;
 }
 @keyframes panel-fade {
-  from { opacity: 0; transform: translateY(var(--shift-sm)); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift-sm));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .panel-text {
@@ -347,12 +464,12 @@ button {
   margin: 0;
   font-family: var(--serif);
   font-size: clamp(34px, 4.7vw, 72px);
-  line-height: .95;
-  letter-spacing: -.012em;
+  line-height: 0.95;
+  letter-spacing: -0.012em;
 }
 /* le rôle colle au titre ; l’année, le texte et le lien forment un second groupe, plus bas */
 .panel-role {
-  margin: .35em 0 0;
+  margin: 0.35em 0 0;
   font-size: clamp(11px, 1vw, 14px);
 }
 .panel-meta {
@@ -360,7 +477,9 @@ button {
   font-size: clamp(13px, 1.05vw, 16px);
   line-height: 1.5;
 }
-.panel-meta + .panel-desc { margin-top: .2em; }
+.panel-meta + .panel-desc {
+  margin-top: 0.2em;
+}
 .panel-desc {
   margin: 1.2em 0 0;
   font-size: clamp(13px, 1.05vw, 16px);
@@ -373,31 +492,43 @@ button {
   align-items: flex-end;
 }
 /* le nom tient toujours sur une ligne : sa taille suit la largeur de la colonne de texte */
-.panel-text-about { container-type: inline-size; }
+.panel-text-about {
+  container-type: inline-size;
+}
 .panel-text-about h2 {
   font-family: var(--sans);
   font-size: min(64px, 11cqi);
   font-weight: 800;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   line-height: 1;
   white-space: nowrap;
 }
-.panel-text-about .panel-role { margin-top: .45em; }
+.panel-text-about .panel-role {
+  margin-top: 0.45em;
+}
 
 .panel-text h3 {
-  margin: 1.4em 0 .35em;
+  margin: 1.4em 0 0.35em;
   font-size: clamp(18px, 1.7vw, 26px);
   font-weight: 500;
 }
-.panel-link, .panel-mail {
+.panel-link,
+.panel-mail {
   display: inline-block;
   margin-top: 1.2em;
   font-size: 13px;
   text-underline-offset: var(--space-1);
 }
-.panel-mail { margin-top: 0; }
+.panel-mail {
+  margin-top: 0;
+}
 /* le CV : même style que l’e-mail, sur la ligne suivante */
-.panel-cv { display: block; width: fit-content; margin-top: .4em; }
+.panel-cv {
+  display: block;
+  width: fit-content;
+  margin-top: 0.4em;
+  text-decoration: underline;
+}
 .panel-link {
   font-size: 11px;
   font-weight: 700;
@@ -415,9 +546,13 @@ button {
   overflow: visible;
   background: transparent;
 }
-.panel.is-flying .panel-media-img { overflow: hidden; }
+.panel.is-flying .panel-media-img {
+  overflow: hidden;
+}
 /* pendant le trajet, l’image déborde de sa colonne (sur mobile, panel-body défile et la couperait) */
-.panel.is-flying .panel-body { overflow: visible; }
+.panel.is-flying .panel-body {
+  overflow: visible;
+}
 .panel-media-tint {
   position: absolute;
   inset: 0;
@@ -428,7 +563,11 @@ button {
 }
 .panel-portrait {
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 40%, var(--color-portrait-panel-light), var(--color-portrait-panel-dark) 75%);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    var(--color-portrait-panel-light),
+    var(--color-portrait-panel-dark) 75%
+  );
 }
 /* cadrage repris dans home.tsx (panelPhotoRect) pour l’arrivée de la photo */
 .panel-portrait-photo {
@@ -448,7 +587,9 @@ button {
   background-size: 100% 100%;
   background-position: 0 0;
 }
-.panel.is-flying .panel-portrait::after { opacity: 0; }
+.panel.is-flying .panel-portrait::after {
+  opacity: 0;
+}
 /* clin d’œil : la photo « fun » apparaît au survol */
 .panel-portrait::after {
   content: "";
@@ -456,9 +597,11 @@ button {
   inset: 0;
   background: var(--portrait-fun) 55% 35% / cover no-repeat;
   opacity: 0;
-  transition: opacity .35s ease;
+  transition: opacity 0.35s ease;
 }
-.panel-portrait:hover::after { opacity: 1; }
+.panel-portrait:hover::after {
+  opacity: 1;
+}
 
 .project-gallery {
   position: absolute;
@@ -466,7 +609,9 @@ button {
   overflow: visible;
   background: transparent;
 }
-.project-gallery.is-multiple { cursor: pointer; }
+.project-gallery.is-multiple {
+  cursor: pointer;
+}
 .project-gallery-dots {
   position: absolute;
   z-index: 3;
@@ -476,12 +621,19 @@ button {
   gap: 8px;
   transform: translateX(-50%);
   opacity: 0;
-  animation: gallery-dots-in .25s ease .7s both;
+  animation: gallery-dots-in 0.25s ease 0.7s both;
 }
-.panel.is-flying .project-gallery-dots { opacity: 0; animation: none; }
+.panel.is-flying .project-gallery-dots {
+  opacity: 0;
+  animation: none;
+}
 @keyframes gallery-dots-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .project-gallery-image {
   position: absolute;
@@ -491,7 +643,7 @@ button {
   height: 100% !important;
   object-fit: cover;
   object-position: center;
-  animation: gallery-fade .45s ease both;
+  animation: gallery-fade 0.45s ease both;
 }
 .project-gallery-image.is-portrait {
   left: 50%;
@@ -508,26 +660,39 @@ button {
   transform: translateY(-50%);
 }
 @keyframes gallery-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .project-gallery-dots button {
   width: 8px;
   height: 8px;
   padding: 0;
-  border: 1px solid rgba(255,255,255,.85);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 50%;
-  background: rgba(0,0,0,.35);
+  background: rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
-.project-gallery-dots button.is-current { background: #fff; }
+.project-gallery-dots button.is-current {
+  background: #fff;
+}
 
 /* ---------- Mobile ---------- */
 
 @media (max-width: 800px) {
-  .strip-title strong { font-size: clamp(20px, 4.7vh, 34px); }
-  .strip-name { background: var(--color-name-band-mobile); transition: background-color .4s ease; }
-  .strip-name:hover { background-color: var(--accent); }
+  .strip-title strong {
+    font-size: clamp(20px, 4.7vh, 34px);
+  }
+  .strip-name {
+    background: var(--color-name-band-mobile);
+    transition: background-color 0.4s ease;
+  }
+  .strip-name:hover {
+    background-color: var(--accent);
+  }
   .strip-name-photo {
     left: 38%;
     background-size: cover;
@@ -535,8 +700,14 @@ button {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 35%);
     mask-image: linear-gradient(to right, transparent, #000 35%);
   }
-  .strip-name .strip-title strong { width: min-content; font-size: clamp(26px, 4.6vh, 38px); }
-  .strip-name .strip-title small { font-size: 10px; white-space: nowrap; }
+  .strip-name .strip-title strong {
+    width: min-content;
+    font-size: clamp(26px, 4.6vh, 38px);
+  }
+  .strip-name .strip-title small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
 
   .panel {
     grid-template-columns: 1fr;
@@ -549,14 +720,32 @@ button {
     padding: 0 var(--space-5) var(--space-3);
     overflow: auto;
   }
-  .panel-media { grid-row: 1; }
-  .panel-text { grid-row: 2; overflow: visible; }
-  .panel-arrow { padding: var(--space-2) var(--space-5); }
-  .panel-home { justify-self: start; }
-  .panel-next { justify-self: end; }
+  .panel-media {
+    grid-row: 1;
+  }
+  .panel-text {
+    grid-row: 2;
+    overflow: visible;
+  }
+  .panel-arrow {
+    padding: var(--space-2) var(--space-5);
+  }
+  .panel-home {
+    justify-self: start;
+  }
+  .panel-next {
+    justify-self: end;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-  .project-gallery-dots { opacity: 1; }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .project-gallery-dots {
+    opacity: 1;
+  }
 }
