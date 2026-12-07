@@ -23,6 +23,8 @@ export type Project = {
   url: string;
   linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
   accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
+  // image principale puis galerie, avec le format de chaque image lu au build (voir page.tsx)
+  gallery: { src: string; shape: "portrait" | "landscape" }[];
 };
 
 // La page de Benjamin (content/about.json, modifiable depuis Pages CMS).
@@ -371,37 +373,28 @@ function AboutPanel({
   );
 }
 
+// Galerie sans fondu : l’image demandée remplace la précédente une fois chargée (la précédente
+// reste à l’écran en attendant, sans vide entre les deux) ; la suivante est chargée à l’avance.
 function ProjectGallery({ project }: { project: Project }) {
-  const gallery = useMemo(() => {
-    const extraImages = Array.isArray(project.images)
-      ? project.images.filter(Boolean)
-      : [];
-    return Array.from(new Set([project.image, ...extraImages]));
-  }, [project.image, project.images]);
-  const [current, setCurrent] = useState(0);
-  const [orientation, setOrientation] = useState<
-    "portrait" | "landscape" | null
-  >(null);
-  const [timerKey, setTimerKey] = useState(0);
+  const { gallery } = project;
+  const [current, setCurrent] = useState(0); // l’image demandée (point actif)
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  // l’image à l’écran : `current` dès qu’elle est chargée, la précédente en attendant
+  const [shown, setShown] = useState(0);
+  const ready = loaded.has(gallery[current]?.src);
+  if (ready && shown !== current) setShown(current);
+  const visible = ready ? current : shown;
+  const next = (current + 1) % gallery.length;
 
-  const show = useCallback(
-    (delta: number) => {
-      setCurrent((index) => (index + delta + gallery.length) % gallery.length);
-    },
-    [gallery.length],
-  );
-
-  const advance = useCallback(() => {
-    setOrientation(null);
-    show(1);
-    setTimerKey((key) => key + 1);
-  }, [show]);
-
+  // 5 secondes par image, comptées depuis son apparition ou depuis le dernier clic
   useEffect(() => {
     if (gallery.length < 2) return;
-    const interval = window.setInterval(() => show(1), 5000);
-    return () => window.clearInterval(interval);
-  }, [gallery.length, show, timerKey]);
+    const timer = window.setTimeout(
+      () => setCurrent((index) => (index + 1) % gallery.length),
+      5000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [current, visible, gallery.length]);
 
   if (gallery.length === 0) return null;
   const multiple = gallery.length > 1;
@@ -410,38 +403,47 @@ function ProjectGallery({ project }: { project: Project }) {
   return (
     <div
       className={multiple ? "project-gallery is-multiple" : "project-gallery"}
-      onClick={multiple ? advance : undefined}
+      onClick={multiple ? () => setCurrent(next) : undefined}
     >
-      <Image
-        key={gallery[current]}
-        src={gallery[current]}
-        alt={`${project.title} — image ${current + 1}`}
-        width={2000}
-        height={2000}
-        sizes="(max-width: 800px) 90vw, 40vw"
-        className={`project-gallery-image${orientation ? ` is-${orientation}` : ""}`}
-        onLoad={(event) => {
-          const image = event.currentTarget;
-          setOrientation(
-            image.naturalWidth > image.naturalHeight ? "landscape" : "portrait",
-          );
-        }}
-      />
+      {gallery.map(({ src, shape }, index) =>
+        index === visible ||
+        index === current ||
+        index === next ||
+        loaded.has(src) ? (
+          <Image
+            key={src}
+            src={src}
+            alt={
+              index === visible ? `${project.title} — image ${index + 1}` : ""
+            }
+            aria-hidden={index === visible ? undefined : true}
+            width={2000}
+            height={2000}
+            // la première image est celle de la bande : même taille demandée, déjà en cache
+            sizes={index === 0 ? "100vw" : "(max-width: 800px) 90vw, 40vw"}
+            loading="eager"
+            className={`project-gallery-image is-${shape}${index === visible ? " is-visible" : ""}`}
+            onLoad={() =>
+              setLoaded((done) =>
+                done.has(src) ? done : new Set(done).add(src),
+              )
+            }
+          />
+        ) : null,
+      )}
       {gallery.length > 1 && (
         <div
           className="project-gallery-dots"
           aria-label={`${gallery.length} images`}
         >
-          {gallery.map((image, index) => (
+          {gallery.map(({ src }, index) => (
             <button
               type="button"
-              key={image}
+              key={src}
               className={index === current ? "is-current" : undefined}
               onClick={(event) => {
                 event.stopPropagation();
-                setOrientation(null);
                 setCurrent(index);
-                setTimerKey((key) => key + 1);
               }}
               aria-label={`Afficher l’image ${index + 1}`}
               aria-current={index === current ? "true" : undefined}

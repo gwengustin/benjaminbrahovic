@@ -643,7 +643,13 @@ button {
   height: 100% !important;
   object-fit: cover;
   object-position: center;
-  animation: gallery-fade 0.45s ease both;
+  /* changement sec, sans fondu : les images n’ont pas toutes le même format, et en fondu
+     l’une se voyait à travers l’autre (ou le fond entre les deux). La suivante est chargée
+     à l’avance (voir ProjectGallery), le changement est donc immédiat. */
+  opacity: 0;
+}
+.project-gallery-image.is-visible {
+  opacity: 1;
 }
 .project-gallery-image.is-portrait {
   left: 50%;
@@ -658,14 +664,6 @@ button {
   width: 100% !important;
   height: auto !important;
   transform: translateY(-50%);
-}
-@keyframes gallery-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 .project-gallery-dots button {
   width: 8px;
