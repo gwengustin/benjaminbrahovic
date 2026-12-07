@@ -230,11 +230,13 @@ function ProjectGallery({ project }: { project: Project }) {
   }, [gallery.length, show, timerKey]);
 
   if (gallery.length === 0) return null;
+  const multiple = gallery.length > 1;
 
+  // Une seule image : pas de clic (il remettait l’image en plein cadre, comme un zoom).
   return (
     <div
-      className="project-gallery"
-      onClick={advance}
+      className={multiple ? "project-gallery is-multiple" : "project-gallery"}
+      onClick={multiple ? advance : undefined}
     >
       <Image
         key={gallery[current]}
@@ -362,8 +364,8 @@ export default function Home({ projects, about }: { projects: Project[]; about: 
                     <button
                       type="button"
                       className="panel-arrow panel-home"
-                      onClick={close}
-                      aria-label="Retour à l’accueil"
+                      onClick={() => step(-1)}
+                      aria-label="Projet précédent"
                     >
                       ←
                     </button>

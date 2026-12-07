@@ -314,7 +314,7 @@ button {
   from { opacity: 0; }
 }
 
-/* ← en haut à gauche : accueil · → en bas à droite : projet suivant */
+/* ← en haut à gauche : projet précédent · → en bas à droite : projet suivant */
 .panel-arrow {
   justify-self: center;
   padding: var(--space-arrow-y) 0;
@@ -420,14 +420,38 @@ button {
   background: transparent;
 }
 .panel.is-flying .panel-media-img { overflow: hidden; }
+.panel-media-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+}
+.panel-portrait {
+  overflow: hidden;
+  background:
+    var(--portrait) 55% 35% / cover no-repeat,
+    radial-gradient(ellipse at 50% 40%, var(--color-portrait-panel-light), var(--color-portrait-panel-dark) 75%);
+}
+/* clin d’œil : la photo « fun » apparaît au survol */
+.panel-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--portrait-fun) 55% 35% / cover no-repeat;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.panel-portrait:hover::after { opacity: 1; }
 
 .project-gallery {
   position: absolute;
   inset: 0;
   overflow: visible;
   background: transparent;
-  cursor: pointer;
 }
+.project-gallery.is-multiple { cursor: pointer; }
 .project-gallery-dots {
   position: absolute;
   z-index: 3;
