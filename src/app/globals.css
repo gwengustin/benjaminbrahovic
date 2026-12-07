@@ -396,8 +396,8 @@ button {
   text-underline-offset: var(--space-1);
 }
 .panel-mail { margin-top: 0; }
-/* le CV passe sous l’e-mail, sur sa propre ligne */
-.panel-cv { display: block; width: fit-content; }
+/* le CV : même style que l’e-mail, sur la ligne suivante */
+.panel-cv { display: block; width: fit-content; margin-top: .4em; }
 .panel-link {
   font-size: 11px;
   font-weight: 700;

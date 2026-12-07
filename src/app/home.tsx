@@ -292,7 +292,7 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
           {about.email}
         </a>
         {about.cv && (
-          <a className="panel-link panel-cv" href={about.cv} download>
+          <a className="panel-mail panel-cv" href={about.cv} download>
             Télécharger le CV ↓&#xFE0E;
           </a>
         )}
