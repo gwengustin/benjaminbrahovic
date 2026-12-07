@@ -150,6 +150,11 @@ button {
 .strip-title small {
   margin-top: .55em;
   font-size: clamp(9px, 1.3vh, 12px);
+}
+/* rôles de Benjamin : même typo partout (bandes des films, bande du nom, panneaux),
+   capitales grasses espacées ; seule la taille change selon l’endroit */
+.strip-title small, .panel-role {
+  font-family: var(--sans);
   font-weight: 700;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -202,11 +207,8 @@ button {
   letter-spacing: -.035em;
 }
 .strip-name .strip-title small {
-  margin-top: .2em;
-  font-size: clamp(13px, 2.2vh, 22px);
-  font-weight: 500;
-  letter-spacing: -.01em;
-  text-transform: none;
+  margin-top: .45em;
+  font-size: clamp(10px, 1.6vh, 15px);
 }
 
 /* ---------- Panneau (bio / projet) ---------- */
@@ -281,9 +283,8 @@ button {
   letter-spacing: -.045em;
 }
 .panel-role {
-  margin: .5em 0 0;
-  font-size: clamp(14px, 1.5vw, 22px);
-  font-weight: 500;
+  margin: .8em 0 0;
+  font-size: clamp(11px, 1vw, 14px);
 }
 .panel-meta {
   margin: 1em 0 0;
@@ -310,7 +311,7 @@ button {
   letter-spacing: -.035em;
   line-height: 1;
 }
-.panel-text-about .panel-role { margin-top: .2em; }
+.panel-text-about .panel-role { margin-top: .45em; }
 
 .panel-text h3 {
   margin: 1.4em 0 .35em;
@@ -393,7 +394,7 @@ button {
     mask-image: linear-gradient(to right, transparent, #000 35%);
   }
   .strip-name .strip-title strong { width: min-content; font-size: clamp(26px, 4.6vh, 38px); }
-  .strip-name .strip-title small { font-size: 12px; white-space: nowrap; }
+  .strip-name .strip-title small { font-size: 10px; white-space: nowrap; }
 
   .panel {
     grid-template-columns: 1fr;
