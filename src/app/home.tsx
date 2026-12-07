@@ -95,9 +95,6 @@ function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
 // Durée et courbe de l’ouverture d’une bande (--duration-open et --ease-open dans globals.css).
 const OPEN_MS = 700;
 const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
-// Rendu de l’image d’une bande, au repos et au survol (cf. .strip img dans globals.css).
-const STRIP_LOOK = { filter: "grayscale(1) contrast(.85) brightness(.72)", transform: "scale(1.02)" };
-const STRIP_HOVER_LOOK = { filter: "grayscale(1) contrast(.95) brightness(.95)", transform: "scale(1.06)" };
 
 // `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
 // qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
@@ -135,15 +132,6 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
       timing,
     );
     const animations = [flight];
-    const img = flyer.querySelector("img");
-    if (img) {
-      animations.push(
-        img.animate(
-          [fromStrip ? STRIP_HOVER_LOOK : STRIP_LOOK, { filter: "grayscale(0) contrast(1) brightness(1)", transform: "scale(1)" }],
-          timing,
-        ),
-      );
-    }
     const tint = flyer.querySelector(".panel-media-tint");
     if (tint && fromStrip) animations.push(tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing));
 
@@ -222,65 +210,63 @@ function ProjectGallery({ project }: { project: Project }) {
     return Array.from(new Set([project.image, ...extraImages]));
   }, [project.image, project.images]);
   const [current, setCurrent] = useState(0);
-  const [hovered, setHovered] = useState(false);
+  const [orientation, setOrientation] = useState<"portrait" | "landscape" | null>(null);
+  const [timerKey, setTimerKey] = useState(0);
 
   const show = useCallback((delta: number) => {
     setCurrent((index) => (index + delta + gallery.length) % gallery.length);
   }, [gallery.length]);
 
+  const advance = useCallback(() => {
+    setOrientation(null);
+    show(1);
+    setTimerKey((key) => key + 1);
+  }, [show]);
+
   useEffect(() => {
-    if (gallery.length < 2 || hovered) return;
+    if (gallery.length < 2) return;
     const interval = window.setInterval(() => show(1), 5000);
     return () => window.clearInterval(interval);
-  }, [gallery.length, hovered, show]);
+  }, [gallery.length, show, timerKey]);
 
   if (gallery.length === 0) return null;
 
   return (
     <div
       className="project-gallery"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onClick={advance}
     >
       <Image
         key={gallery[current]}
         src={gallery[current]}
         alt={`${project.title} — image ${current + 1}`}
-        fill
+        width={2000}
+        height={2000}
         sizes="(max-width: 800px) 90vw, 40vw"
-        className="project-gallery-image"
+        className={`project-gallery-image${orientation ? ` is-${orientation}` : ""}`}
+        onLoad={(event) => {
+          const image = event.currentTarget;
+          setOrientation(image.naturalWidth > image.naturalHeight ? "landscape" : "portrait");
+        }}
       />
       {gallery.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="project-gallery-arrow project-gallery-prev"
-            onClick={() => show(-1)}
-            aria-label="Image précédente"
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            className="project-gallery-arrow project-gallery-next"
-            onClick={() => show(1)}
-            aria-label="Image suivante"
-          >
-            →
-          </button>
-          <div className="project-gallery-dots" aria-label={`${gallery.length} images`}>
-            {gallery.map((image, index) => (
-              <button
-                type="button"
-                key={image}
-                className={index === current ? "is-current" : undefined}
-                onClick={() => setCurrent(index)}
-                aria-label={`Afficher l’image ${index + 1}`}
-                aria-current={index === current ? "true" : undefined}
-              />
-            ))}
-          </div>
-        </>
+        <div className="project-gallery-dots" aria-label={`${gallery.length} images`}>
+          {gallery.map((image, index) => (
+            <button
+              type="button"
+              key={image}
+              className={index === current ? "is-current" : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                setOrientation(null);
+                setCurrent(index);
+                setTimerKey((key) => key + 1);
+              }}
+              aria-label={`Afficher l’image ${index + 1}`}
+              aria-current={index === current ? "true" : undefined}
+            />
+          ))}
+        </div>
       )}
     </div>
   );

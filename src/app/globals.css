@@ -310,7 +310,6 @@ button {
 .panel-project { animation: none; }
 .panel-project .panel-body { animation: none; }
 .panel-project .panel-text { animation: panel-fade .45s ease .3s both; }
-.panel-project .panel-arrow { animation: arrow-in .45s ease .3s backwards; }
 @keyframes arrow-in {
   from { opacity: 0; }
 }
@@ -417,57 +416,84 @@ button {
 .panel-media-img {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  background: var(--color-placeholder);
+  overflow: visible;
+  background: transparent;
 }
-.panel-media img { object-fit: cover; }
-.panel-media-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--accent);
-  mix-blend-mode: multiply;
-  opacity: 0;
-  pointer-events: none;
-}
-/* pendant le trajet, l’image déborde de sa colonne (sur mobile, panel-body défile et la couperait) */
-.panel.is-flying .panel-body { overflow: visible; }
-.panel-portrait {
-  overflow: hidden;
-  background:
-    var(--portrait) 55% 35% / cover no-repeat,
-    radial-gradient(ellipse at 50% 40%, var(--color-portrait-panel-light), var(--color-portrait-panel-dark) 75%);
-}
-/* clin d’œil : la photo « fun » apparaît au survol */
-.panel-portrait::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--portrait-fun) 55% 35% / cover no-repeat;
-  opacity: 0;
-  transition: opacity .35s ease;
-}
-.panel-portrait:hover::after { opacity: 1; }
+.panel.is-flying .panel-media-img { overflow: hidden; }
 
-/* survol d’une bande visible quand un panneau est ouvert : l’image du panneau perd sa couleur.
-   Seulement avec une vraie souris : sur écran tactile, le tap laisse la bande
-   « survolée » et l’image resterait en gris à l’ouverture. */
-.panel-media { transition: filter .3s ease; }
-@media (hover: hover) and (pointer: fine) and (min-width: 801px) {
-  .frame:has(.strip:hover) .panel-media { filter: grayscale(1); }
+.project-gallery {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  background: transparent;
+  cursor: pointer;
 }
+.project-gallery-dots {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(-1 * var(--space-3) - 12px);
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+  opacity: 0;
+  animation: gallery-dots-in .25s ease .7s both;
+}
+.panel.is-flying .project-gallery-dots { opacity: 0; animation: none; }
+@keyframes gallery-dots-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.project-gallery-image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: center;
+  animation: gallery-fade .45s ease both;
+}
+.project-gallery-image.is-portrait {
+  left: 50%;
+  top: 0;
+  width: auto !important;
+  height: 100% !important;
+  transform: translateX(-50%);
+}
+.project-gallery-image.is-landscape {
+  left: 0;
+  top: 50%;
+  width: 100% !important;
+  height: auto !important;
+  transform: translateY(-50%);
+}
+@keyframes gallery-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.project-gallery-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 50%;
+  background: rgba(0,0,0,.35);
+  cursor: pointer;
+}
+.project-gallery-dots button.is-current { background: #fff; }
 
 /* ---------- Mobile ---------- */
 
 @media (max-width: 800px) {
   .strip-title strong { font-size: clamp(20px, 4.7vh, 34px); }
-  /* mobile : nom sur deux lignes à gauche, visage dans la moitié droite (fondu sur le gris) */
   .strip-name { background: var(--color-name-band-mobile); transition: background-color .4s ease; }
   .strip-name:hover { background-color: var(--accent); }
   .strip-name-photo {
     left: 38%;
     background-size: cover;
     background-position: 50% 26%;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 35%); /* masque : seule l’opacité compte */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 35%);
     mask-image: linear-gradient(to right, transparent, #000 35%);
   }
   .strip-name .strip-title strong { width: min-content; font-size: clamp(26px, 4.6vh, 38px); }
@@ -492,58 +518,5 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .project-gallery-dots { opacity: 1; }
 }
-
-/* ---------- Galerie d'images dans les panneaux projets ---------- */
-
-.project-gallery {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.project-gallery-image {
-  object-fit: cover;
-  animation: gallery-fade .45s ease both;
-}
-@keyframes gallery-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.project-gallery-arrow {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  transform: translateY(-50%);
-  border: 1px solid rgba(255,255,255,.6);
-  border-radius: 50%;
-  background: rgba(0,0,0,.35);
-  color: #fff;
-  font-size: 22px;
-  line-height: 1;
-  backdrop-filter: blur(4px);
-  transition: background .2s ease, transform .2s ease;
-}
-.project-gallery-prev { left: var(--space-3); }
-.project-gallery-next { right: var(--space-3); }
-.project-gallery-prev:hover { transform: translate(-2px, -50%); background: rgba(0,0,0,.62); }
-.project-gallery-next:hover { transform: translate(2px, -50%); background: rgba(0,0,0,.62); }
-.project-gallery-dots {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: var(--space-3);
-  display: flex;
-  gap: 8px;
-  transform: translateX(-50%);
-}
-.project-gallery-dots button {
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border: 1px solid rgba(255,255,255,.85);
-  border-radius: 50%;
-  background: rgba(0,0,0,.35);
-}
-.project-gallery-dots button.is-current { background: #fff; }
