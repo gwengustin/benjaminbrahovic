@@ -89,6 +89,7 @@
     1
   ); /* ouverture d’une bande (OPEN_EASING dans home.tsx) */
   --duration-open: 0.7s; /* idem (OPEN_MS) */
+  --hover-delay: 0.15s; /* attente avant l’effet de survol des bandes */
 }
 
 /* ---------- Base ---------- */
@@ -250,6 +251,16 @@ button {
 .strip:focus-visible {
   outline: var(--focus-w) solid var(--color-focus);
   outline-offset: calc(-1 * var(--space-1));
+}
+/* survol retardé : une bande seulement traversée par la souris ne bouge pas. Le délai est
+   posé sur l’état survolé, il ne joue donc qu’à l’entrée : à la sortie, la bande revient
+   tout de suite. Au clavier (:focus-visible), l’effet reste immédiat. */
+.strip:hover::after,
+.strip:hover img,
+.strip:hover .strip-title,
+.strip-name:hover,
+.strip-name:hover .strip-name-photo {
+  transition-delay: var(--hover-delay);
 }
 
 .strip-title {
