@@ -26,13 +26,26 @@ npm run build
 
 ## Déploiement GitHub Pages
 
-Chaque push sur `main` lance automatiquement le workflow `.github/workflows/deploy-pages.yml`.
+Chaque push sur `main` lance le workflow `.github/workflows/deploy-pages.yml` : il construit le site (`npm run build`, export statique dans `out/`) et le publie sur GitHub Pages.
 
-Dans GitHub, ouvrir **Settings > Pages** et sélectionner **GitHub Actions** comme source.
+### Réglages GitHub (Settings > Pages)
 
-Domaine configuré : `brahovic.daskren.ch`
+- **Source : GitHub Actions.** Ne pas choisir « Deploy from a branch » : dans ce mode, GitHub publie les fichiers du dépôt tels quels (passés par Jekyll), c’est-à-dire ce README, et non le portfolio.
+- **Custom domain : `brahovic.daskren.ch`.** Avec la source GitHub Actions, le domaine se règle ici ; les fichiers `CNAME` ne sont pas lus.
+- **Enforce HTTPS** : à cocher une fois le certificat validé.
 
-Chez le fournisseur DNS, créer l’enregistrement suivant :
+Après un changement de ces réglages, relancer le dernier déploiement : **Actions > Build and deploy GitHub Pages > Re-run all jobs**.
+
+### Fichiers `CNAME`
+
+Le domaine est écrit dans deux fichiers, à garder tous les deux :
+
+- `public/CNAME` : copié dans le site exporté (`out/CNAME`).
+- `CNAME` à la racine : sert si la source repasse un jour sur « Deploy from a branch » ; sans lui, le domaine se détache du site et répond par un 404 « There isn’t a GitHub Pages site here ».
+
+### DNS
+
+Chez le fournisseur DNS, l’enregistrement suivant :
 
 ```text
 Type : CNAME
@@ -41,4 +54,6 @@ Valeur : gwengustin.github.io
 Proxy : désactivé
 ```
 
-Dans GitHub Pages, activer ensuite **Enforce HTTPS** après validation du certificat DNS.
+### En cas de 404 « There isn’t a GitHub Pages site here »
+
+Le DNS fonctionne (le domaine arrive bien chez GitHub), mais aucun site Pages n’est rattaché au domaine. Vérifier dans **Settings > Pages** que la source est **GitHub Actions** et que le champ **Custom domain** contient `brahovic.daskren.ch`, puis relancer le déploiement.
