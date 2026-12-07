@@ -3,12 +3,12 @@
 Site portfolio construit avec Next.js, React et TypeScript, exporté en site statique.
 
 - `content/projects.json` : la liste des projets, modifiable depuis Pages CMS. Seuls les 6 plus récents s’affichent, du plus récent au plus ancien.
-- `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits), modifiable depuis Pages CMS.
+- `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits, CV), modifiable depuis Pages CMS.
 - `src/app/page.tsx` : lit ces deux fichiers et calcule la couleur de chaque projet.
 - `src/app/home.tsx` : la page (bandes, panneaux, animations).
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
 - `src/app/globals.css` : tous les styles.
-- `public/projects/` : les images des projets ; `public/portraits/` : les portraits de Benjamin.
+- `public/projects/` : les images des projets ; `public/portraits/` : les portraits de Benjamin ; `public/documents/` : son CV.
 
 ## Modifier le contenu (Pages CMS)
 
@@ -62,7 +62,7 @@ Tous les champs sont obligatoires, sauf **Galerie d’images** qui est facultati
 
 ### Modifier sa page (« Ma page »)
 
-**Ma page** regroupe ce qui concerne Benjamin : la bande « Benjamin Brahovic » de l’accueil et le panneau bio qui s’ouvre au clic. Tous les champs sont obligatoires.
+**Ma page** regroupe ce qui concerne Benjamin : la bande « Benjamin Brahovic » de l’accueil et le panneau bio qui s’ouvre au clic. Tous les champs sont obligatoires, sauf **CV (PDF)**.
 
 | Champ | Où il apparaît |
 |---|---|
@@ -72,6 +72,7 @@ Tous les champs sont obligatoires, sauf **Galerie d’images** qui est facultati
 | Portrait couleur | Le portrait du panneau bio, et la bande du nom au survol. |
 | Portrait noir et blanc | La bande du nom au repos. |
 | Portrait « fun » | Le portrait du panneau bio au survol. |
+| CV (PDF) | Le lien « Télécharger le CV », sous l’e-mail dans le panneau bio. Pour le remplacer, téléverser le nouveau PDF (dans `public/documents/`). Champ vide : le lien n’apparaît pas. |
 
 Les portraits sont téléversés dans `public/portraits/`. La bande du nom est cadrée sur les yeux : les portraits couleur et noir et blanc doivent être des photos paysage au format 3:2 (les actuelles font 3984 × 2660 px), avec le point entre les deux yeux à environ 30 % du haut de l’image. Avec un autre format ou un autre cadrage, le visage risque d’être coupé sur la bande ; le réglage est dans `src/app/globals.css` (`.strip-name-photo`).
 

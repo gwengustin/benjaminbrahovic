@@ -32,6 +32,7 @@ export type About = {
   portrait: string; // bande du nom au survol + portrait du panneau bio
   portraitBw: string; // bande du nom au repos
   portraitFun: string; // portrait du panneau bio au survol
+  cv?: string; // PDF du CV ; vide ou absent : pas de lien
 };
 
 // Espaces insécables de la typographie française, posées à l’affichage : la bio est saisie
@@ -290,6 +291,11 @@ function AboutPanel({ about, fromStrip }: { about: About; fromStrip: boolean }) 
         <a className="panel-mail" href={`mailto:${about.email}`}>
           {about.email}
         </a>
+        {about.cv && (
+          <a className="panel-link panel-cv" href={about.cv} download>
+            Télécharger le CV ↓&#xFE0E;
+          </a>
+        )}
       </div>
       <div className="panel-media" ref={media}>
         <div

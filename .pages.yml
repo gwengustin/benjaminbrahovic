@@ -13,6 +13,11 @@ media:
     input: public/portraits
     output: /portraits
     extensions: [jpg, jpeg, png, webp]
+  - name: documents
+    label: Documents
+    input: public/documents
+    output: /documents
+    extensions: [pdf]
 
 content:
   - name: projects
@@ -117,3 +122,10 @@ content:
         required: true
         options:
           media: portraits
+      - name: cv
+        label: CV (PDF)
+        description: "Le lien « Télécharger le CV » sous Contact, dans le panneau bio. Pour le remplacer, téléverser le nouveau PDF ; pour retirer le lien, vider ce champ."
+        type: file
+        required: false
+        options:
+          media: documents
