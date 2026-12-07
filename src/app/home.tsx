@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 export type Project = {
   title: string;
@@ -9,6 +9,7 @@ export type Project = {
   role: string;
   description: string;
   image: string;
+  images?: string[];
   url: string;
   linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
   accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
@@ -169,7 +170,7 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
       </div>
       <div className="panel-media" ref={media} style={{ "--accent": project.accent } as CSSProperties}>
         <div className="panel-media-img">
-          <Image src={project.image} alt={project.title} fill sizes="(max-width: 800px) 90vw, 40vw" />
+          <ProjectGallery key={`${project.title}-${project.image}`} project={project} />
           <span className="panel-media-tint" aria-hidden="true" />
         </div>
       </div>
@@ -212,6 +213,76 @@ function AboutPanel({ about }: { about: About }) {
         aria-label="Portrait de Benjamin Brahovic"
       />
     </>
+  );
+}
+
+function ProjectGallery({ project }: { project: Project }) {
+  const gallery = useMemo(() => {
+    const extraImages = Array.isArray(project.images) ? project.images.filter(Boolean) : [];
+    return Array.from(new Set([project.image, ...extraImages]));
+  }, [project.image, project.images]);
+  const [current, setCurrent] = useState(0);
+  const [hovered, setHovered] = useState(false);
+
+  const show = useCallback((delta: number) => {
+    setCurrent((index) => (index + delta + gallery.length) % gallery.length);
+  }, [gallery.length]);
+
+  useEffect(() => {
+    if (gallery.length < 2 || hovered) return;
+    const interval = window.setInterval(() => show(1), 5000);
+    return () => window.clearInterval(interval);
+  }, [gallery.length, hovered, show]);
+
+  if (gallery.length === 0) return null;
+
+  return (
+    <div
+      className="project-gallery"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <Image
+        key={gallery[current]}
+        src={gallery[current]}
+        alt={`${project.title} — image ${current + 1}`}
+        fill
+        sizes="(max-width: 800px) 90vw, 40vw"
+        className="project-gallery-image"
+      />
+      {gallery.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="project-gallery-arrow project-gallery-prev"
+            onClick={() => show(-1)}
+            aria-label="Image précédente"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className="project-gallery-arrow project-gallery-next"
+            onClick={() => show(1)}
+            aria-label="Image suivante"
+          >
+            →
+          </button>
+          <div className="project-gallery-dots" aria-label={`${gallery.length} images`}>
+            {gallery.map((image, index) => (
+              <button
+                type="button"
+                key={image}
+                className={index === current ? "is-current" : undefined}
+                onClick={() => setCurrent(index)}
+                aria-label={`Afficher l’image ${index + 1}`}
+                aria-current={index === current ? "true" : undefined}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

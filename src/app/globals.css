@@ -493,3 +493,57 @@ button {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Galerie d'images dans les panneaux projets ---------- */
+
+.project-gallery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.project-gallery-image {
+  object-fit: cover;
+  animation: gallery-fade .45s ease both;
+}
+@keyframes gallery-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.project-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 50%;
+  background: rgba(0,0,0,.35);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  backdrop-filter: blur(4px);
+  transition: background .2s ease, transform .2s ease;
+}
+.project-gallery-prev { left: var(--space-3); }
+.project-gallery-next { right: var(--space-3); }
+.project-gallery-prev:hover { transform: translate(-2px, -50%); background: rgba(0,0,0,.62); }
+.project-gallery-next:hover { transform: translate(2px, -50%); background: rgba(0,0,0,.62); }
+.project-gallery-dots {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--space-3);
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.project-gallery-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 50%;
+  background: rgba(0,0,0,.35);
+}
+.project-gallery-dots button.is-current { background: #fff; }

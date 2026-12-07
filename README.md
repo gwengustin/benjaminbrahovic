@@ -41,7 +41,7 @@ Le nombre de projets affichés se règle dans `src/app/page.tsx` (constante `SHO
 
 ### Les champs d’un projet
 
-Tous les champs sont obligatoires.
+Tous les champs sont obligatoires, sauf **Galerie d’images** qui est facultative.
 
 | Champ | Contenu |
 |---|---|
@@ -49,7 +49,8 @@ Tous les champs sont obligatoires.
 | Année | Quatre chiffres, par exemple `2026`. Sert au tri. |
 | Rôle | Par exemple `Lighting Designer` ou `Cinematographer · Producer`. |
 | Description | Une ou deux phrases. |
-| Image | Téléversée dans `public/projects/` (jpg, jpeg, png ou webp). |
+| Image principale | Téléversée dans `public/projects/`. Sert à la bande d’accueil et à la première vue du panneau. |
+| Galerie d’images | Images supplémentaires du projet, téléversées ou choisies dans la bibliothèque. Elles peuvent être parcourues avec les flèches et défilent toutes les 5 secondes lorsque la souris n’est pas sur l’image. |
 | Lien | La fiche du film, commençant par `https://` (par exemple sur swissfilms.ch). |
 | Texte du lien | Le texte du bouton qui mène au lien : `Fiche Swiss Films` par défaut, à changer si le lien pointe ailleurs (par exemple `Bande-annonce`). La flèche ↗ est ajoutée automatiquement. |
 

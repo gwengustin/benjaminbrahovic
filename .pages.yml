@@ -44,12 +44,21 @@ content:
         type: text
         required: true
       - name: image
-        label: Image
-        description: Format paysage. La couleur de survol est tirée de l’image automatiquement.
+        label: Image principale
+        description: Image utilisée sur la bande d’accueil et comme première image du panneau.
         type: image
         required: true
         options:
           media: projects
+      - name: images
+        label: Galerie d’images
+        description: "Images supplémentaires du projet. Elles peuvent être parcourues avec les flèches et changent toutes les 5 secondes lorsque la souris n’est pas sur l’image."
+        type: image
+        required: false
+        options:
+          media: projects
+          multiple: { max: 20 }
+          unique: true
       - name: url
         label: Lien
         description: La fiche du film, par exemple sur swissfilms.ch.

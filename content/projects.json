@@ -50,6 +50,9 @@
     "role": "Lighting Designer",
     "description": "Une œuvre où gestes, lumières et mouvements trouvent leur équilibre dans une narration sensible et rythmée.",
     "image": "/projects/valse.jpg",
+    "images": [
+      "/projects/valse.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/la-valse-sauvage/a8021ebb197a4db186c3741fde9aee83",
     "linkLabel": "Fiche Swiss Films"
   }
