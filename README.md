@@ -1,6 +1,12 @@
 # Benjamin Brahovic
 
-Site portfolio construit avec Next.js, React, TypeScript et Tailwind CSS.
+Site portfolio construit avec Next.js, React et TypeScript, exporté en site statique.
+
+- `src/app/page.tsx` : la liste des projets (affichés du plus récent au plus ancien).
+- `src/app/home.tsx` : la page (bandes, panneaux, animations).
+- `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
+- `src/app/globals.css` : tous les styles.
+- `public/projects/` : les images des projets ; `public/Ben*.jpg` : les portraits.
 
 ## Développement
 

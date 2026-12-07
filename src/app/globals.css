@@ -1,24 +1,39 @@
-@import "tailwindcss";
-
 :root {
   --ink: #111;
   --paper: #f4f3ef;
   --bar: clamp(28px, 5.5vh, 56px); /* épaisseur des bandes noires cinéma */
   --serif: Georgia, "Times New Roman", serif;
-  --sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
-* { box-sizing: border-box; }
+/* ---------- Base ---------- */
+
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
 html, body { width: 100%; height: 100%; }
 body {
-  margin: 0;
   background: #000;
   color: var(--ink);
   font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-button, a { font: inherit; color: inherit; }
-button { border: 0; background: none; padding: 0; cursor: pointer; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+img, svg, video { display: block; max-width: 100%; height: auto; }
+button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border-radius: 0;
+  cursor: pointer;
+}
 
 /* ---------- Écran letterbox ---------- */
 
