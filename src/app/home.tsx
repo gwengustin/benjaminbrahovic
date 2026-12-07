@@ -18,7 +18,6 @@ const EMAIL = "benjamin@brahovic.ch";
 const PORTRAIT_BW = "/Ben%20N%26B.jpg"; // bande du nom au repos
 const PORTRAIT_COLOR = "/Ben.jpg"; // bande du nom au survol + portrait du panneau bio
 const PORTRAIT_FUN = "/Ben%20fun.jpg"; // portrait du panneau bio au survol
-const NAME_ACCENT = "#f07c78";
 
 // ---------- Bandes ----------
 // L’ordre des bandes de haut en bas : 3 projets, Benjamin, 3 projets.
@@ -33,9 +32,19 @@ function buildRows(projects: Project[]): Row[] {
   ];
 }
 
-// Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u ; le cadre fait 7,6 u
-// (valeur reprise dans --u de globals.css).
+// Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u. Entre deux bandes, un filet
+// de --line-w : --u dans globals.css se calcule à partir de ces deux nombres (frameVars).
 const rowSize = (row: Row) => (row.kind === "about" ? 1.6 : 1);
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+// Une longueur CSS de `units` unités de bande et `lines` filets.
+const length = (units: number, lines = 0) =>
+  `calc(var(--u) * ${Number(units.toFixed(4))} + var(--line-w) * ${lines})`;
+
+function frameVars(rows: Row[]) {
+  return { "--frame-units": sum(rows.map(rowSize)), "--frame-lines": rows.length - 1 } as CSSProperties;
+}
+
 // Bandes qui restent visibles autour de la bande ouverte : une au-dessus et une en dessous,
 // ou les deux suivantes / précédentes pour la première / la dernière.
 function neighbours(active: number, count: number) {
@@ -46,25 +55,23 @@ function neighbours(active: number, count: number) {
 
 // Hauteurs et décalage vertical quand la bande `active` est ouverte : elle grandit et pousse
 // les autres vers le haut et le bas. Ses voisines restent entières (la bande du nom garde
-// ses 1,6 u), la bande ouverte prend le reste du cadre.
+// ses 1,6 u) ; la bande ouverte prend le reste du cadre, filets des bandes cachées compris.
 function layout(rows: Row[], active: number | null) {
   const base = rows.map(rowSize);
   if (active === null) {
-    return { sizes: base, offset: 0, visible: base.map(() => true), firstVisible: 0, lastVisible: rows.length - 1 };
+    return { tracks: base.map((size) => length(size)), offset: length(0), visible: base.map(() => true) };
   }
-  const frame = base.reduce((sum, size) => sum + size, 0);
   const shown = neighbours(active, rows.length);
-  const sizes = base.map((size, i) =>
-    i === active ? frame - shown.reduce((sum, n) => sum + base[n], 0) : size,
+  const hiddenLines = rows.length - 1 - shown.length;
+  const tracks = base.map((size, i) =>
+    i === active ? length(sum(base) - sum(shown.map((n) => base[n])), hiddenLines) : length(size),
   );
+  // on remonte de toutes les bandes au-dessus de la première visible, et de leurs filets
   const firstVisible = Math.min(active, shown[0]);
-  const lastVisible = Math.max(active, shown[1]);
-  const offset = -sizes.slice(0, firstVisible).reduce((sum, size) => sum + size, 0);
-  const visible = sizes.map((_, i) => i === active || shown.includes(i));
-  return { sizes, offset, visible, firstVisible, lastVisible };
+  const offset = length(-sum(base.slice(0, firstVisible)), -firstVisible);
+  const visible = base.map((_, i) => i === active || shown.includes(i));
+  return { tracks, offset, visible };
 }
-
-const u = (n: number) => `calc(var(--u) * ${Number(n.toFixed(4))})`;
 
 function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -75,7 +82,7 @@ function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-// Durée et courbe de l’ouverture d’une bande (les mêmes que .strips dans globals.css).
+// Durée et courbe de l’ouverture d’une bande (--duration-open et --ease-open dans globals.css).
 const OPEN_MS = 700;
 const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
 // Rendu de l’image d’une bande, au repos et au survol (cf. .strip img dans globals.css).
@@ -224,7 +231,7 @@ export default function Home({ projects }: { projects: Project[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, close, step]);
 
-  const { sizes, offset, visible, firstVisible, lastVisible } = layout(rows, active);
+  const { tracks, offset, visible } = layout(rows, active);
 
   return (
     <main className="screen">
@@ -234,26 +241,15 @@ export default function Home({ projects }: { projects: Project[] }) {
         </button>
       </header>
 
-      <div className="frame">
-        <div
-          className="strips"
-          style={{ gridTemplateRows: sizes.map(u).join(" "), transform: `translateY(${u(offset)})` }}
-        >
+      <div className="frame" style={frameVars(rows)}>
+        <div className="strips" style={{ gridTemplateRows: tracks.join(" "), transform: `translateY(${offset})` }}>
           {rows.map((row, i) => {
             const isOpen = i === active;
             const label = row.kind === "about" ? "Benjamin Brahovic" : row.project.title;
             return (
               <div
                 key={label}
-                className={[
-                  "row",
-                  row.kind === "about" && "row-name",
-                  isOpen && "is-open",
-                  i === firstVisible && "is-first",
-                  i === lastVisible && "is-last",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
+                className={isOpen ? "row is-open" : "row"}
                 inert={!visible[i]}
               >
                 {row.kind === "about" ? (
@@ -262,7 +258,6 @@ export default function Home({ projects }: { projects: Project[] }) {
                     className="strip strip-name"
                     style={
                       {
-                        "--accent": NAME_ACCENT,
                         "--portrait": `url("${PORTRAIT_BW}")`,
                         "--portrait-hover": `url("${PORTRAIT_COLOR}")`,
                       } as CSSProperties
@@ -290,7 +285,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                 {isOpen && (
                   <section
                     className={row.kind === "about" ? "panel" : "panel panel-project"}
-                    style={{ height: u(sizes[i]) }}
+                    style={{ height: tracks[i] }}
                     role="region"
                     aria-label={label}
                   >
