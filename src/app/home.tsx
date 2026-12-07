@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
 export type Project = {
@@ -75,7 +75,71 @@ function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-function ProjectPanel({ project }: { project: Project }) {
+// Durée et courbe de l’ouverture d’une bande (les mêmes que .strips dans globals.css).
+const OPEN_MS = 700;
+const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
+// Rendu de l’image d’une bande, au repos et au survol (cf. .strip img dans globals.css).
+const STRIP_LOOK = { filter: "grayscale(1) contrast(.85) brightness(.72)", transform: "scale(1.02)" };
+const STRIP_HOVER_LOOK = { filter: "grayscale(1) contrast(.95) brightness(.95)", transform: "scale(1.06)" };
+
+// `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
+// qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
+// et perd son :hover.
+function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boolean }) {
+  const media = useRef<HTMLDivElement>(null);
+
+  // À l’ouverture, l’image du panneau part exactement de la bande cliquée (même cadre, même
+  // gris, même teinte de survol) et glisse jusqu’à sa colonne en reprenant ses couleurs,
+  // pendant que la bande s’agrandit : on ne voit qu’une seule image du début à la fin.
+  useLayoutEffect(() => {
+    const box = media.current;
+    const flyer = box?.querySelector<HTMLElement>(".panel-media-img");
+    const panel = box?.closest<HTMLElement>(".panel");
+    const strip = box?.closest(".row")?.querySelector<HTMLElement>(".strip");
+    if (!box || !flyer || !panel || !strip) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Le panneau a déjà sa hauteur finale : `to` est la place définitive de l’image dans la bande.
+    const from = strip.getBoundingClientRect();
+    const to = box.getBoundingClientRect();
+    const timing = { duration: OPEN_MS, easing: OPEN_EASING };
+
+    panel.classList.add("is-flying");
+    const flight = flyer.animate(
+      [
+        {
+          top: `${from.top - to.top}px`,
+          left: `${from.left - to.left}px`,
+          width: `${from.width}px`,
+          height: `${from.height}px`,
+        },
+        { top: "0px", left: "0px", width: `${to.width}px`, height: `${to.height}px` },
+      ],
+      timing,
+    );
+    const animations = [flight];
+    const img = flyer.querySelector("img");
+    if (img) {
+      animations.push(
+        img.animate(
+          [fromStrip ? STRIP_HOVER_LOOK : STRIP_LOOK, { filter: "grayscale(0) contrast(1) brightness(1)", transform: "scale(1)" }],
+          timing,
+        ),
+      );
+    }
+    const tint = flyer.querySelector(".panel-media-tint");
+    if (tint && fromStrip) animations.push(tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing));
+
+    const land = () => panel.classList.remove("is-flying");
+    flight.finished.then(land, () => {});
+    return () => {
+      animations.forEach((animation) => animation.cancel());
+      land();
+    };
+    // Seulement à l’ouverture : `fromStrip` ne change pas tant que le panneau reste monté.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <>
       <div className="panel-text">
@@ -87,8 +151,11 @@ function ProjectPanel({ project }: { project: Project }) {
           Fiche Swiss Films ↗&#xFE0E;
         </a>
       </div>
-      <div className="panel-media">
-        <Image src={project.image} alt={project.title} fill sizes="(max-width: 800px) 90vw, 40vw" />
+      <div className="panel-media" ref={media} style={{ "--accent": project.accent } as CSSProperties}>
+        <div className="panel-media-img">
+          <Image src={project.image} alt={project.title} fill sizes="(max-width: 800px) 90vw, 40vw" />
+          <span className="panel-media-tint" aria-hidden="true" />
+        </div>
       </div>
     </>
   );
@@ -131,11 +198,18 @@ function AboutPanel() {
 export default function Home({ projects }: { projects: Project[] }) {
   const rows = useMemo(() => buildRows(projects), [projects]);
   const [active, setActive] = useState<number | null>(null);
+  const [fromStrip, setFromStrip] = useState(false);
+  const open = (i: number) => {
+    setFromStrip(true);
+    setActive(i);
+  };
 
   const close = useCallback(() => setActive(null), []);
   const step = useCallback(
-    (delta: number) =>
-      setActive((current) => (current === null ? current : (current + delta + rows.length) % rows.length)),
+    (delta: number) => {
+      setFromStrip(false);
+      setActive((current) => (current === null ? current : (current + delta + rows.length) % rows.length));
+    },
     [rows.length],
   );
 
@@ -193,7 +267,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                         "--portrait-hover": `url("${PORTRAIT_COLOR}")`,
                       } as CSSProperties
                     }
-                    onClick={() => setActive(i)}
+                    onClick={() => open(i)}
                     inert={isOpen}
                   >
                     <span className="strip-name-photo" aria-hidden="true" />
@@ -205,7 +279,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                     type="button"
                     className="strip"
                     style={{ "--accent": row.project.accent } as CSSProperties}
-                    onClick={() => setActive(i)}
+                    onClick={() => open(i)}
                     inert={isOpen}
                   >
                     <Image src={row.project.image} alt="" fill sizes="100vw" />
@@ -214,7 +288,12 @@ export default function Home({ projects }: { projects: Project[] }) {
                 )}
 
                 {isOpen && (
-                  <section className="panel" role="region" aria-label={label}>
+                  <section
+                    className={row.kind === "about" ? "panel" : "panel panel-project"}
+                    style={{ height: u(sizes[i]) }}
+                    role="region"
+                    aria-label={label}
+                  >
                     <button
                       type="button"
                       className="panel-arrow panel-home"
@@ -224,7 +303,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                       ←
                     </button>
                     <div className="panel-body">
-                      {row.kind === "about" ? <AboutPanel /> : <ProjectPanel project={row.project} />}
+                      {row.kind === "about" ? <AboutPanel /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
                     </div>
                     <button
                       type="button"

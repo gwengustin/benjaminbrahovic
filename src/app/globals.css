@@ -195,11 +195,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 /* bande ouverte : son titre s’efface tout de suite (sinon il traîne sous le panneau qui apparaît) */
 .row.is-open .strip-title { opacity: 0; transition: opacity .15s ease; }
 
-/* le panneau occupe la bande ouverte ; il apparaît pendant qu’elle s’agrandit */
+/* le panneau occupe la bande ouverte ; il apparaît pendant qu’elle s’agrandit.
+   Il a d’emblée sa hauteur finale (fixée dans home.tsx) : la bande le dévoile en grandissant. */
 .panel {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: 0 0 auto;
   display: grid;
   grid-template-columns: clamp(52px, 7vw, 110px) 1fr clamp(52px, 7vw, 110px);
   align-items: center;
@@ -209,6 +210,15 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 @keyframes panel-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+/* panneau de projet : le fond est là tout de suite, recouvert par l’image qui part de la bande
+   (voir ProjectPanel) ; seuls le texte et les flèches apparaissent en fondu autour d’elle */
+.panel-project { animation: none; }
+.panel-project .panel-body { animation: none; }
+.panel-project .panel-text { animation: panel-fade .45s ease .3s both; }
+.panel-project .panel-arrow { animation: arrow-in .45s ease .3s backwards; }
+@keyframes arrow-in {
+  from { opacity: 0; }
 }
 
 /* ← en haut à gauche : accueil · → en bas à droite : projet suivant */
@@ -304,12 +314,28 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 
 .panel-media {
   position: relative;
+  z-index: 1; /* au-dessus du texte et des flèches pendant que l’image arrive */
   min-height: 0;
+}
+.panel-media-img {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   background: #ccc;
 }
 .panel-media img { object-fit: cover; }
+.panel-media-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+}
+/* pendant le trajet, l’image déborde de sa colonne (sur mobile, panel-body défile et la couperait) */
+.panel.is-flying .panel-body { overflow: visible; }
 .panel-portrait {
+  overflow: hidden;
   background:
     var(--portrait) 55% 35% / cover no-repeat,
     radial-gradient(ellipse at 50% 40%, #bdbdbd, #8e8e8e 75%);
