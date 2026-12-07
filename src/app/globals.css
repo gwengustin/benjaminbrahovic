@@ -45,7 +45,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .letterbox a:hover, .letterbox button:hover { color: #fff; }
 
 .frame {
-  /* unité de bande : le cadre fait 7,6 bandes (6 projets + la bande du nom, 1,6×) — cf. FRAME dans page.tsx */
+  /* unité de bande : le cadre fait 7,6 bandes (6 projets + la bande du nom, 1,6×) — cf. rowSize dans home.tsx */
   --u: calc((100svh - 2 * var(--bar)) / 7.6);
   position: relative;
   min-height: 0;
@@ -54,7 +54,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* ---------- Bandes ---------- */
 
-/* hauteurs des bandes et décalage calculés dans page.tsx (layout) :
+/* hauteurs des bandes et décalage calculés dans home.tsx (layout) :
    la bande ouverte grandit et pousse les autres vers le haut et le bas */
 .strips {
   display: grid;
