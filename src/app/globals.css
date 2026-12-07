@@ -120,10 +120,8 @@ button {
   color: var(--color-text-muted);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: .18em;
-  text-transform: uppercase;
 }
-.letterbox a, .letterbox button { text-decoration: none; text-transform: inherit; letter-spacing: inherit; transition: color .2s ease; }
+.letterbox a, .letterbox button { text-decoration: none; transition: color .2s ease; }
 .letterbox a:hover, .letterbox button:hover { color: var(--color-text-muted-hover); }
 
 .frame {
@@ -224,12 +222,10 @@ button {
   font-size: clamp(9px, 1.3vh, 12px);
 }
 /* rôles de Benjamin : même typo partout (bandes des films, bande du nom, panneaux),
-   capitales grasses espacées ; seule la taille change selon l’endroit */
+   grotesque grasse ; seule la taille change selon l’endroit */
 .strip-title small, .panel-role {
   font-family: var(--sans);
   font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
 }
 
 /* ---------- Bande « Benjamin Brahovic » ---------- */
@@ -354,18 +350,17 @@ button {
   line-height: .95;
   letter-spacing: -.012em;
 }
+/* le rôle colle au titre ; l’année, le texte et le lien forment un second groupe, plus bas */
 .panel-role {
-  margin: .8em 0 0;
+  margin: .35em 0 0;
   font-size: clamp(11px, 1vw, 14px);
 }
 .panel-meta {
-  margin: 1em 0 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  opacity: .6;
+  margin: 2.4em 0 0;
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.5;
 }
+.panel-meta + .panel-desc { margin-top: .2em; }
 .panel-desc {
   margin: 1.2em 0 0;
   font-size: clamp(13px, 1.05vw, 16px);
@@ -404,8 +399,7 @@ button {
 .panel-link {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  text-decoration: underline;
 }
 
 .panel-media {
@@ -530,6 +524,7 @@ button {
   .panel-body {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(150px, 26vh) auto;
+    row-gap: 44px; /* laisse la place aux points de la galerie, sous l’image */
     padding: 0 var(--space-5) var(--space-3);
     overflow: auto;
   }
