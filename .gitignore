@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# images redimensionnées au build (scripts/optimize-images.mjs)
+/public/_img/
+
 # production
 /build
 

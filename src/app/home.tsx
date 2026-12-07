@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { backgroundImage } from "../image-loader";
 import {
   useCallback,
   useEffect,
@@ -351,9 +352,9 @@ function AboutPanel({
           className="panel-media-img panel-portrait"
           style={
             {
-              "--portrait": `url("${about.portrait}")`,
-              "--portrait-bw": `url("${about.portraitBw}")`,
-              "--portrait-fun": `url("${about.portraitFun}")`,
+              "--portrait": backgroundImage(about.portrait),
+              "--portrait-bw": backgroundImage(about.portraitBw),
+              "--portrait-fun": backgroundImage(about.portraitFun),
             } as CSSProperties
           }
           role="img"
@@ -529,8 +530,8 @@ export default function Home({
                     className="strip strip-name"
                     style={
                       {
-                        "--portrait": `url("${about.portraitBw}")`,
-                        "--portrait-hover": `url("${about.portrait}")`,
+                        "--portrait": backgroundImage(about.portraitBw),
+                        "--portrait-hover": backgroundImage(about.portrait),
                       } as CSSProperties
                     }
                     onClick={() => open(i)}
