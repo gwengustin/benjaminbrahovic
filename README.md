@@ -11,11 +11,50 @@ Site portfolio construit avec Next.js, React et TypeScript, exporté en site sta
 
 ## Modifier les projets (Pages CMS)
 
-Les projets se modifient sans toucher au code, sur [app.pagescms.org](https://app.pagescms.org) : se connecter avec un compte GitHub qui a accès en écriture au dépôt, ouvrir le dépôt, puis **Projets**. Les images sont téléversées dans `public/projects/` (jpg, png ou webp, de préférence en paysage).
+Les projets se modifient sans toucher au code, avec [Pages CMS](https://pagescms.org) : une interface web gratuite qui enregistre les changements directement dans ce dépôt GitHub. Il n’y a ni serveur ni base de données : le contenu reste dans `content/projects.json` et les images dans `public/projects/`.
 
-Chaque enregistrement crée un commit sur `main`, qui relance le déploiement : le site est à jour une à deux minutes plus tard (suivi dans l’onglet **Actions** du dépôt). Si le build échoue, l’ancienne version reste en ligne.
+### Donner l’accès à quelqu’un
 
-La configuration de l’interface (champs, libellés, dossier des images) est dans `.pages.yml`.
+1. La personne crée un compte GitHub (gratuit).
+2. Sur GitHub, dans le dépôt : **Settings > Collaborators > Add people**, saisir son identifiant GitHub. Elle accepte l’invitation reçue par e-mail.
+3. Elle se connecte sur [app.pagescms.org](https://app.pagescms.org) avec son compte GitHub et ouvre le dépôt. Si le dépôt n’apparaît pas, l’application GitHub « Pages CMS » doit être autorisée sur ce dépôt (GitHub : **Settings > Applications** du compte propriétaire du dépôt).
+
+### Ajouter, modifier ou supprimer un projet
+
+1. Sur app.pagescms.org, ouvrir le dépôt puis **Projets** dans le menu.
+2. Ajouter une entrée à la liste, modifier une entrée existante ou en supprimer une.
+3. Enregistrer.
+
+L’ordre des entrées dans la liste n’a pas d’importance : le site affiche toujours les projets du plus récent au plus ancien, d’après l’année.
+
+### Les champs
+
+Tous les champs sont obligatoires.
+
+| Champ | Contenu |
+|---|---|
+| Titre | Le titre du film. |
+| Année | Quatre chiffres, par exemple `2026`. Sert au tri. |
+| Rôle | Par exemple `Lighting Designer` ou `Cinematographer · Producer`. |
+| Description | Une ou deux phrases. |
+| Image | Téléversée dans `public/projects/` (jpg, jpeg, png ou webp). |
+| Lien | La fiche du film, commençant par `https://` (par exemple sur swissfilms.ch). |
+
+### Les images
+
+- Format paysage, en bonne qualité mais pas trop lourd : environ 2000 px de large suffit.
+- Préférer un nom de fichier simple, sans espaces ni accents (`instinct.jpg` plutôt que `L'instinct paternel FINAL.jpg`).
+- La couleur de survol de chaque projet est tirée de son image au moment du build : il n’y a rien à saisir. Une image en noir et blanc donne un survol gris.
+
+### Après l’enregistrement
+
+Chaque enregistrement crée un commit sur `main`, qui relance le déploiement GitHub Pages : le site est à jour une à deux minutes plus tard. Le déploiement se suit dans l’onglet **Actions** du dépôt.
+
+Si le build échoue (croix rouge dans **Actions**), l’ancienne version du site reste en ligne. La cause la plus probable est une image manquante ou illisible : vérifier le champ **Image** du dernier projet modifié, puis enregistrer à nouveau.
+
+### Configuration
+
+L’interface (champs, libellés, aides, validations, dossier et formats des images) est décrite dans `.pages.yml`, à la racine du dépôt. Pages CMS lit ce fichier sur `main` : une modification est prise en compte dès qu’elle est poussée. Documentation : [pagescms.org/docs](https://pagescms.org/docs/).
 
 ## Développement
 
