@@ -3,15 +3,18 @@
 Site portfolio construit avec Next.js, React et TypeScript, exporté en site statique.
 
 - `content/projects.json` : la liste des projets, modifiable depuis Pages CMS. Seuls les 6 plus récents s’affichent, du plus récent au plus ancien.
-- `src/app/page.tsx` : lit cette liste et calcule la couleur de chaque projet.
+- `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits), modifiable depuis Pages CMS.
+- `src/app/page.tsx` : lit ces deux fichiers et calcule la couleur de chaque projet.
 - `src/app/home.tsx` : la page (bandes, panneaux, animations).
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
 - `src/app/globals.css` : tous les styles.
-- `public/projects/` : les images des projets ; `public/Ben*.jpg` : les portraits.
+- `public/projects/` : les images des projets ; `public/portraits/` : les portraits de Benjamin.
 
-## Modifier les projets (Pages CMS)
+## Modifier le contenu (Pages CMS)
 
-Les projets se modifient sans toucher au code, avec [Pages CMS](https://pagescms.org) : une interface web gratuite qui enregistre les changements directement dans ce dépôt GitHub. Il n’y a ni serveur ni base de données : le contenu reste dans `content/projects.json` et les images dans `public/projects/`.
+Les projets et la page de Benjamin se modifient sans toucher au code, avec [Pages CMS](https://pagescms.org) : une interface web gratuite qui enregistre les changements directement dans ce dépôt GitHub. Il n’y a ni serveur ni base de données : le contenu reste dans `content/` et les images dans `public/projects/` et `public/portraits/`.
+
+Le menu de Pages CMS a deux entrées : **Projets** et **Ma page**.
 
 ### Donner l’accès à quelqu’un
 
@@ -36,7 +39,7 @@ Le site affiche **les 6 projets les plus récents**, d’après l’année, du p
 
 Le nombre de projets affichés se règle dans `src/app/page.tsx` (constante `SHOWN`).
 
-### Les champs
+### Les champs d’un projet
 
 Tous les champs sont obligatoires.
 
@@ -55,11 +58,28 @@ Tous les champs sont obligatoires.
 - Préférer un nom de fichier simple, sans espaces ni accents (`instinct.jpg` plutôt que `L'instinct paternel FINAL.jpg`).
 - La couleur de survol de chaque projet est tirée de son image au moment du build : il n’y a rien à saisir. Une image en noir et blanc donne un survol gris.
 
+### Modifier sa page (« Ma page »)
+
+**Ma page** regroupe ce qui concerne Benjamin : la bande « Benjamin Brahovic » de l’accueil et le panneau bio qui s’ouvre au clic. Tous les champs sont obligatoires.
+
+| Champ | Où il apparaît |
+|---|---|
+| Rôle | Sous le nom, sur la bande et en tête du panneau bio. Par exemple `Réalisateur \| Chef Opérateur`. |
+| Bio | Le texte du panneau bio. Une ligne vide sépare deux paragraphes. Les espaces insécables avant `: ; ! ?` et à l’intérieur des guillemets « » sont ajoutées automatiquement : taper une espace ordinaire. |
+| E-mail de contact | Sous **Contact** dans le panneau bio, en lien cliquable. |
+| Portrait couleur | Le portrait du panneau bio, et la bande du nom au survol. |
+| Portrait noir et blanc | La bande du nom au repos. |
+| Portrait « fun » | Le portrait du panneau bio au survol. |
+
+Les portraits sont téléversés dans `public/portraits/`. La bande du nom est cadrée sur les yeux : les portraits couleur et noir et blanc doivent être des photos paysage au format 3:2 (les actuelles font 3984 × 2660 px), avec le point entre les deux yeux à environ 30 % du haut de l’image. Avec un autre format ou un autre cadrage, le visage risque d’être coupé sur la bande ; le réglage est dans `src/app/globals.css` (`.strip-name-photo`).
+
+Le nom « Benjamin Brahovic » (bandeau du haut, bande du nom, titre de l’onglet) n’est pas modifiable depuis Pages CMS : il est écrit dans `src/app/home.tsx` et `src/app/layout.tsx`.
+
 ### Après l’enregistrement
 
 Chaque enregistrement crée un commit sur `main`, qui relance le déploiement GitHub Pages : le site est à jour une à deux minutes plus tard. Le déploiement se suit dans l’onglet **Actions** du dépôt.
 
-Si le build échoue (croix rouge dans **Actions**), l’ancienne version du site reste en ligne. La cause la plus probable est une image manquante ou illisible : vérifier le champ **Image** du dernier projet modifié, puis enregistrer à nouveau.
+Si le build échoue (croix rouge dans **Actions**), l’ancienne version du site reste en ligne. La cause la plus probable est une image de projet manquante ou illisible : vérifier le champ **Image** du dernier projet modifié, puis enregistrer à nouveau.
 
 ### Configuration
 

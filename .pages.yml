@@ -1,10 +1,18 @@
-# Configuration de Pages CMS (https://pagescms.org) : l’interface d’édition des projets.
+# Configuration de Pages CMS (https://pagescms.org) : l’interface d’édition des projets et de la
+# page de Benjamin.
 # Chaque enregistrement crée un commit sur main, qui relance le déploiement GitHub Pages.
 
 media:
-  input: public/projects
-  output: /projects
-  extensions: [jpg, jpeg, png, webp]
+  - name: projects
+    label: Images des projets
+    input: public/projects
+    output: /projects
+    extensions: [jpg, jpeg, png, webp]
+  - name: portraits
+    label: Portraits
+    input: public/portraits
+    output: /portraits
+    extensions: [jpg, jpeg, png, webp]
 
 content:
   - name: projects
@@ -40,6 +48,8 @@ content:
         description: Format paysage. La couleur de survol est tirée de l’image automatiquement.
         type: image
         required: true
+        options:
+          media: projects
       - name: url
         label: Lien
         description: La fiche du film, par exemple sur swissfilms.ch.
@@ -48,3 +58,47 @@ content:
         pattern:
           regex: '^https?://.+'
           message: Le lien doit commencer par https://
+
+  - name: about
+    label: Ma page
+    type: file
+    path: content/about.json
+    fields:
+      - name: role
+        label: Rôle
+        description: "Sous la bande « Benjamin Brahovic » et en tête de la bio, par exemple « Réalisateur | Chef Opérateur »."
+        type: string
+        required: true
+      - name: bio
+        label: Bio
+        description: "Laisser une ligne vide entre deux paragraphes. Les espaces insécables avant « : ; ! ? » sont ajoutées automatiquement."
+        type: text
+        required: true
+      - name: email
+        label: E-mail de contact
+        type: string
+        required: true
+        pattern:
+          regex: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+          message: Une adresse e-mail, par exemple nom@domaine.ch
+      - name: portrait
+        label: Portrait couleur
+        description: "Le portrait du panneau bio, et la bande du nom au survol. Paysage 3:2 (par exemple 3984 × 2660 px), les yeux à environ 30 % du haut de l’image : la bande du nom est cadrée sur ce point."
+        type: image
+        required: true
+        options:
+          media: portraits
+      - name: portraitBw
+        label: Portrait noir et blanc
+        description: "La bande du nom au repos. Même format et même cadrage que le portrait couleur."
+        type: image
+        required: true
+        options:
+          media: portraits
+      - name: portraitFun
+        label: Portrait « fun »
+        description: Le portrait du panneau bio au survol.
+        type: image
+        required: true
+        options:
+          media: portraits

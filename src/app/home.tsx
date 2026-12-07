@@ -13,11 +13,19 @@ export type Project = {
   accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
 };
 
-const EMAIL = "benjamin@brahovic.ch";
-// Photos de Benjamin (dans public/, noms encodés pour l’URL).
-const PORTRAIT_BW = "/Ben%20N%26B.jpg"; // bande du nom au repos
-const PORTRAIT_COLOR = "/Ben.jpg"; // bande du nom au survol + portrait du panneau bio
-const PORTRAIT_FUN = "/Ben%20fun.jpg"; // portrait du panneau bio au survol
+// La page de Benjamin (content/about.json, modifiable depuis Pages CMS).
+export type About = {
+  role: string;
+  bio: string; // paragraphes séparés par une ligne vide
+  email: string;
+  portrait: string; // bande du nom au survol + portrait du panneau bio
+  portraitBw: string; // bande du nom au repos
+  portraitFun: string; // portrait du panneau bio au survol
+};
+
+// Espaces insécables de la typographie française, posées à l’affichage : la bio est saisie
+// dans Pages CMS avec des espaces ordinaires.
+const frenchSpacing = (text: string) => text.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 
 // ---------- Bandes ----------
 // L’ordre des bandes de haut en bas : 3 projets, Benjamin, 3 projets.
@@ -168,31 +176,35 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
   );
 }
 
-function AboutPanel() {
+function AboutPanel({ about }: { about: About }) {
   return (
     <>
       <div className="panel-text panel-text-about">
         {/* même typo que sa bande sur l’accueil */}
         <div className="about-head">
           <h2>Benjamin Brahovic</h2>
-          <p className="panel-role">Réalisateur | Chef Opérateur</p>
+          <p className="panel-role">{about.role}</p>
         </div>
-        <p className="panel-desc">
-          L’innovation est mon terrain de jeu, mais l’humain reste mon point d’ancrage. Je crois fermement
-          qu’une publicité réussie est celle qui brise les codes pour marquer les esprits durablement. Pour
-          chaque projet, mon moteur reste le même&nbsp;: oser l’audace&nbsp;!
-        </p>
+        {about.bio
+          .split(/\n\s*\n/)
+          .map((paragraph) => paragraph.trim())
+          .filter(Boolean)
+          .map((paragraph, i) => (
+            <p key={i} className="panel-desc">
+              {frenchSpacing(paragraph)}
+            </p>
+          ))}
         <h3>Contact</h3>
-        <a className="panel-mail" href={`mailto:${EMAIL}`}>
-          {EMAIL}
+        <a className="panel-mail" href={`mailto:${about.email}`}>
+          {about.email}
         </a>
       </div>
       <div
         className="panel-media panel-portrait"
         style={
           {
-            "--portrait": `url("${PORTRAIT_COLOR}")`,
-            "--portrait-fun": `url("${PORTRAIT_FUN}")`,
+            "--portrait": `url("${about.portrait}")`,
+            "--portrait-fun": `url("${about.portraitFun}")`,
           } as CSSProperties
         }
         role="img"
@@ -202,7 +214,7 @@ function AboutPanel() {
   );
 }
 
-export default function Home({ projects }: { projects: Project[] }) {
+export default function Home({ projects, about }: { projects: Project[]; about: About }) {
   const rows = useMemo(() => buildRows(projects), [projects]);
   const [active, setActive] = useState<number | null>(null);
   const [fromStrip, setFromStrip] = useState(false);
@@ -258,8 +270,8 @@ export default function Home({ projects }: { projects: Project[] }) {
                     className="strip strip-name"
                     style={
                       {
-                        "--portrait": `url("${PORTRAIT_BW}")`,
-                        "--portrait-hover": `url("${PORTRAIT_COLOR}")`,
+                        "--portrait": `url("${about.portraitBw}")`,
+                        "--portrait-hover": `url("${about.portrait}")`,
                       } as CSSProperties
                     }
                     onClick={() => open(i)}
@@ -267,7 +279,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                   >
                     <span className="strip-name-photo" aria-hidden="true" />
                     <span className="strip-name-photo strip-name-hover" aria-hidden="true" />
-                    <StripTitle title="Benjamin Brahovic" subtitle="Réalisateur | Chef Opérateur" />
+                    <StripTitle title="Benjamin Brahovic" subtitle={about.role} />
                   </button>
                 ) : (
                   <button
@@ -298,7 +310,7 @@ export default function Home({ projects }: { projects: Project[] }) {
                       ←
                     </button>
                     <div className="panel-body">
-                      {row.kind === "about" ? <AboutPanel /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
+                      {row.kind === "about" ? <AboutPanel about={about} /> : <ProjectPanel project={row.project} fromStrip={fromStrip} />}
                     </div>
                     <button
                       type="button"

@@ -1,4 +1,5 @@
 import { dominantAccent } from "./accent";
+import about from "../../content/about.json";
 import projectsData from "../../content/projects.json";
 import Home, { type Project } from "./home";
 
@@ -14,5 +15,5 @@ export default async function Page() {
   const withAccents: Project[] = await Promise.all(
     newestFirst.map(async (project) => ({ ...project, accent: await dominantAccent(project.image) })),
   );
-  return <Home projects={withAccents} />;
+  return <Home projects={withAccents} about={about} />;
 }
