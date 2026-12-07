@@ -2,8 +2,8 @@
   --ink: #111;
   --paper: #f4f3ef;
   --bar: clamp(28px, 5.5vh, 56px); /* épaisseur des bandes noires cinéma */
-  --serif: Georgia, "Times New Roman", serif;
-  --sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --serif: var(--font-junicode), Georgia, "Times New Roman", serif;
+  --sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
@@ -141,11 +141,13 @@ button {
 .strip:hover .strip-title { transform: translate(10px, -50%); }
 .row:nth-child(odd) .strip:hover .strip-title { transform: translate(-10px, -50%); }
 
+/* titres des films en Junicode : œil plus petit que la plupart des serifs, d’où une taille
+   un peu plus grande et un interlettrage à peine resserré */
 .strip-title strong {
   font-family: var(--serif);
-  font-size: clamp(22px, 5.2vh, 52px);
+  font-size: clamp(24px, 5.8vh, 58px);
   font-weight: 700;
-  letter-spacing: -.045em;
+  letter-spacing: -.012em;
 }
 .strip-title small {
   margin-top: .55em;
@@ -278,9 +280,9 @@ button {
 .panel-text h2 {
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(30px, 4.2vw, 64px);
+  font-size: clamp(34px, 4.7vw, 72px);
   line-height: .95;
-  letter-spacing: -.045em;
+  letter-spacing: -.012em;
 }
 .panel-role {
   margin: .8em 0 0;
@@ -382,7 +384,7 @@ button {
 /* ---------- Mobile ---------- */
 
 @media (max-width: 800px) {
-  .strip-title strong { font-size: clamp(18px, 4.2vh, 30px); }
+  .strip-title strong { font-size: clamp(20px, 4.7vh, 34px); }
   /* mobile : nom sur deux lignes à gauche, visage dans la moitié droite (fondu sur le gris) */
   .strip-name { background: #a2a2a2; transition: background-color .4s ease; }
   .strip-name:hover { background-color: var(--accent); }
