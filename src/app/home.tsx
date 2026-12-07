@@ -10,6 +10,7 @@ export type Project = {
   description: string;
   image: string;
   url: string;
+  linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
   accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
 };
 
@@ -163,7 +164,7 @@ function ProjectPanel({ project, fromStrip }: { project: Project; fromStrip: boo
         <p className="panel-meta">{project.year}</p>
         <p className="panel-desc">{project.description}</p>
         <a className="panel-link" href={project.url} target="_blank" rel="noreferrer">
-          Fiche Swiss Films ↗&#xFE0E;
+          {project.linkLabel} ↗&#xFE0E;
         </a>
       </div>
       <div className="panel-media" ref={media} style={{ "--accent": project.accent } as CSSProperties}>

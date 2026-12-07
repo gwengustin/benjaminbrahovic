@@ -58,6 +58,12 @@ content:
         pattern:
           regex: '^https?://.+'
           message: Le lien doit commencer par https://
+      - name: linkLabel
+        label: Texte du lien
+        description: "Le texte du bouton qui mène au lien, par exemple « Fiche Swiss Films » ou « Bande-annonce ». La flèche ↗ est ajoutée automatiquement."
+        type: string
+        required: true
+        default: Fiche Swiss Films
 
   - name: about
     label: Ma page

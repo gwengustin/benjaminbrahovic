@@ -51,6 +51,7 @@ Tous les champs sont obligatoires.
 | Description | Une ou deux phrases. |
 | Image | Téléversée dans `public/projects/` (jpg, jpeg, png ou webp). |
 | Lien | La fiche du film, commençant par `https://` (par exemple sur swissfilms.ch). |
+| Texte du lien | Le texte du bouton qui mène au lien : `Fiche Swiss Films` par défaut, à changer si le lien pointe ailleurs (par exemple `Bande-annonce`). La flèche ↗ est ajoutée automatiquement. |
 
 ### Les images
 
