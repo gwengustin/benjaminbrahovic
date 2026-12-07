@@ -2,7 +2,7 @@
 
 Site portfolio construit avec Next.js, React et TypeScript, exporté en site statique.
 
-- `content/projects.json` : la liste des projets (affichés du plus récent au plus ancien), modifiable depuis Pages CMS.
+- `content/projects.json` : la liste des projets, modifiable depuis Pages CMS. Seuls les 6 plus récents s’affichent, du plus récent au plus ancien.
 - `src/app/page.tsx` : lit cette liste et calcule la couleur de chaque projet.
 - `src/app/home.tsx` : la page (bandes, panneaux, animations).
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
@@ -25,7 +25,16 @@ Les projets se modifient sans toucher au code, avec [Pages CMS](https://pagescms
 2. Ajouter une entrée à la liste, modifier une entrée existante ou en supprimer une.
 3. Enregistrer.
 
-L’ordre des entrées dans la liste n’a pas d’importance : le site affiche toujours les projets du plus récent au plus ancien, d’après l’année.
+### Quels projets s’affichent
+
+Le site affiche **les 6 projets les plus récents**, d’après l’année, du plus récent (en haut) au plus ancien : 3 au-dessus de la bande « Benjamin », 3 en dessous. L’ordre des entrées dans la liste n’a pas d’importance.
+
+- **Ajouter un projet** quand il y en a déjà 6 : s’il est plus récent que le plus ancien affiché, il prend sa place et le plus ancien disparaît du site.
+- **Les projets non affichés restent dans la liste** : rien n’est perdu. Si un projet récent est supprimé, le suivant le plus récent réapparaît.
+- **À année égale**, c’est l’ordre de la liste qui départage : le projet placé plus haut dans la liste passe avant. Pour faire passer un projet plus ancien, il suffit de supprimer celui qu’il doit remplacer.
+- **Moins de 6 projets** : tous s’affichent.
+
+Le nombre de projets affichés se règle dans `src/app/page.tsx` (constante `SHOWN`).
 
 ### Les champs
 
