@@ -145,13 +145,17 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 /* liseré blanc pour la détacher des films */
 .row-name { border-block: 3px solid #fff; }
 .row-name + .row { border-top: 0; }
-.strip-name { background: #8a8a8a; }
+.strip-name { background: #8a8a8a; container-type: size; }
 
+/* portraits cadrés sur les yeux : le point à mi-chemin des deux pupilles (29 % de la hauteur
+   des photos, 3984 × 2660 px) tombe au centre de la bande, quelle que soit la taille d’écran */
 .strip-name-photo {
+  --photo-w: max(140cqw, 1100px);
+  --photo-pos: 0% calc(50cqh - .29 * var(--photo-w) * 2660 / 3984);
   position: absolute;
   inset: 0;
   background:
-    var(--portrait) 0% 30% / max(140%, 1100px) auto no-repeat,
+    var(--portrait) var(--photo-pos) / var(--photo-w) auto no-repeat,
     radial-gradient(ellipse at 60% 50%, #b5b5b5, #7d7d7d 70%);
   filter: grayscale(1) brightness(1.05);
   transform: scale(1.02);
@@ -159,7 +163,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 }
 /* au survol : photo rose avec le cadre sur l’œil */
 .strip-name-hover {
-  background: var(--portrait-hover) 0% 31% / max(140%, 1100px) auto no-repeat, var(--accent);
+  background: var(--portrait-hover) var(--photo-pos) / var(--photo-w) auto no-repeat, var(--accent);
   filter: none;
   opacity: 0;
 }
