@@ -2,11 +2,20 @@
 
 Site portfolio construit avec Next.js, React et TypeScript, exporté en site statique.
 
-- `src/app/page.tsx` : la liste des projets (affichés du plus récent au plus ancien).
+- `content/projects.json` : la liste des projets (affichés du plus récent au plus ancien), modifiable depuis Pages CMS.
+- `src/app/page.tsx` : lit cette liste et calcule la couleur de chaque projet.
 - `src/app/home.tsx` : la page (bandes, panneaux, animations).
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
 - `src/app/globals.css` : tous les styles.
 - `public/projects/` : les images des projets ; `public/Ben*.jpg` : les portraits.
+
+## Modifier les projets (Pages CMS)
+
+Les projets se modifient sans toucher au code, sur [app.pagescms.org](https://app.pagescms.org) : se connecter avec un compte GitHub qui a accès en écriture au dépôt, ouvrir le dépôt, puis **Projets**. Les images sont téléversées dans `public/projects/` (jpg, png ou webp, de préférence en paysage).
+
+Chaque enregistrement crée un commit sur `main`, qui relance le déploiement : le site est à jour une à deux minutes plus tard (suivi dans l’onglet **Actions** du dépôt). Si le build échoue, l’ancienne version reste en ligne.
+
+La configuration de l’interface (champs, libellés, dossier des images) est dans `.pages.yml`.
 
 ## Développement
 

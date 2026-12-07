@@ -1,0 +1,50 @@
+# Configuration de Pages CMS (https://pagescms.org) : l’interface d’édition des projets.
+# Chaque enregistrement crée un commit sur main, qui relance le déploiement GitHub Pages.
+
+media:
+  input: public/projects
+  output: /projects
+  extensions: [jpg, jpeg, png, webp]
+
+content:
+  - name: projects
+    label: Projets
+    type: file
+    path: content/projects.json
+    list: true
+    fields:
+      - name: title
+        label: Titre
+        type: string
+        required: true
+      - name: year
+        label: Année
+        description: Les projets s’affichent du plus récent au plus ancien, quel que soit leur ordre ici.
+        type: string
+        required: true
+        pattern:
+          regex: '^\d{4}$'
+          message: L’année s’écrit sur quatre chiffres, par exemple 2026.
+      - name: role
+        label: Rôle
+        description: Par exemple « Lighting Designer » ou « Cinematographer · Producer ».
+        type: string
+        required: true
+      - name: description
+        label: Description
+        description: Une ou deux phrases.
+        type: text
+        required: true
+      - name: image
+        label: Image
+        description: Format paysage. La couleur de survol est tirée de l’image automatiquement.
+        type: image
+        required: true
+      - name: url
+        label: Lien
+        description: La fiche du film, par exemple sur swissfilms.ch.
+        type: string
+        required: true
+        pattern:
+          regex: '^https?://.+'
+          message: Le lien doit commencer par https://
