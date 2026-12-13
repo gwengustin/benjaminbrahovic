@@ -2,14 +2,15 @@
 
 Le portfolio de Benjamin Brahovic, en ligne sur **https://brahovic.daskren.ch**.
 
-- [Mettre à jour le site](#mettre-à-jour-le-site) : pour Benjamin.
-- [Pour les développeurs](#pour-les-développeurs) : code et déploiement.
+- [1. Mettre à jour le site](#1-mettre-à-jour-le-site) : pour Benjamin.
+- [2. Changer de nom de domaine](#2-changer-de-nom-de-domaine) : pour Benjamin et le développeur.
+- [3. Pour les développeurs](#3-pour-les-développeurs) : code et déploiement.
 
-## Mettre à jour le site
+## 1. Mettre à jour le site
 
-Tout se fait dans le navigateur, sur **[app.pagescms.org](https://app.pagescms.org)**, avec un compte GitHub. Pas besoin de toucher au code.
+Tout se fait dans le navigateur, sur le site **Pages CMS**, avec un compte GitHub. Pas besoin de toucher au code.
 
-### Se connecter
+### 1.1 Se connecter
 
 **La première fois :**
 
@@ -22,62 +23,97 @@ L’invitation est valable 7 jours. Si elle a expiré ou que l’e-mail est intr
 
 1. Aller sur [app.pagescms.org](https://app.pagescms.org) et se connecter avec GitHub.
 2. Ouvrir le dépôt **benjaminbrahovic**.
-3. Dans le menu : **Projets** pour les films, **Ma page** pour le rôle, la bio, l’e-mail, les portraits et le CV.
+3. Dans le menu, choisir :
+   - **Projets** : les films ;
+   - **Ma page** : le rôle, la bio, l’e-mail, les portraits et le CV.
 4. Modifier, puis enregistrer. Chaque champ a une aide sous son titre.
 
-### Les projets
+### 1.2 Les projets
 
 - Le site affiche **les 6 projets les plus récents**, d’après le champ **Année**, du plus récent au plus ancien. L’ordre de la liste ne compte pas.
 - Un nouveau projet plus récent prend la place du plus ancien affiché. Celui-ci reste dans la liste, simplement masqué : rien n’est perdu.
 - À année égale, le projet placé le plus haut dans la liste passe en premier.
 - Images : format paysage, environ 2000 px de large, nom de fichier simple (`instinct.jpg` plutôt que `L'instinct FINAL.jpg`). La couleur de survol est tirée de l’image automatiquement.
 
-### Ma page
+### 1.3 Ma page
 
 - **Bio** : une ligne vide entre deux paragraphes.
 - **Portraits couleur et noir et blanc** : photo paysage 3:2, les yeux à environ 30 % du haut de l’image (la bande du nom est cadrée sur ce point).
 - **CV** : téléverser le nouveau PDF pour le remplacer ; vider le champ pour retirer le lien.
 
-### Après l’enregistrement
+### 1.4 Après l’enregistrement
 
 Le site se met à jour tout seul en **1 à 2 minutes**. Si l’ancienne version s’affiche encore, recharger la page avec Ctrl + F5 (Windows) ou Cmd + Maj + R (Mac).
 
 En cas de doute, l’onglet **Actions** du dépôt sur GitHub montre la mise en ligne. Une croix rouge signifie un échec : l’ancienne version reste en ligne. La cause est presque toujours une image manquante ou illisible : la remplacer, puis enregistrer à nouveau.
 
-### Changer de nom de domaine
+## 2. Changer de nom de domaine
 
-Exemple avec le domaine `brahovic.ch`, géré chez Infomaniak.
+Exemple avec le domaine `brahovic.ch`, géré chez Infomaniak. Quatre étapes, dans cet ordre.
 
-1. **Contacter le développeur** en lui donnant le nouveau domaine, et attendre son feu vert. Il déclare d’abord le domaine sur GitHub : c’est l’ordre que recommande GitHub, pour que personne d’autre ne puisse s’en servir entre-temps.
-2. **Modifier la zone DNS chez Infomaniak :**
-   1. Se connecter sur [manager.infomaniak.com](https://manager.infomaniak.com) et ouvrir la [liste des domaines](https://manager.infomaniak.com/v3/ng/products/web/domains).
-   2. Cliquer sur `brahovic.ch`, puis sur **Zone DNS** dans le menu de gauche. Un tableau liste les entrées actuelles.
-   3. **Supprimer les anciennes entrées du site** : les lignes de type **A**, **AAAA** ou **CNAME** dont la source est vide (le domaine lui-même) ou `www`. Pour chacune : menu **⋮** à droite de la ligne, **Supprimer**, puis confirmer. Ne toucher à aucune autre ligne, en particulier **MX** et **TXT**, qui font fonctionner les e-mails.
-   4. **Ajouter les adresses de GitHub** : **Ajouter une entrée**, choisir **A**, **Suivant**. Laisser **Source** vide, mettre `185.199.108.153` dans **Cible**, garder le **TTL** proposé, puis **Enregistrer**. Recommencer pour `185.199.109.153`, `185.199.110.153` et `185.199.111.153`.
-   5. **Ajouter le www** : **Ajouter une entrée**, choisir **CNAME**, **Suivant**. **Source** : `www`, **Cible** : `gwengustin.github.io`, puis **Enregistrer**.
+### 2.1 Benjamin : informer le développeur
 
-   Au final, le tableau doit contenir ces cinq lignes pour le site :
+Envoyer au développeur le nouveau nom de domaine, et convenir ensemble d’un moment : le site est injoignable entre le début de l’étape 2.2 et la fin de l’étape 2.3.
 
-   ```text
-   Source   Type    Cible
-   (vide)   A       185.199.108.153
-   (vide)   A       185.199.109.153
-   (vide)   A       185.199.110.153
-   (vide)   A       185.199.111.153
-   www      CNAME   gwengustin.github.io
-   ```
+### 2.2 Développeur : déclarer le domaine sur GitHub
 
-3. **Prévenir le développeur** que c’est fait : il active le HTTPS.
+GitHub recommande de déclarer le domaine avant de modifier le DNS, pour qu’aucun autre compte ne puisse le revendiquer entre-temps.
 
-Le site s’affiche sur `brahovic.ch` après quelques minutes à quelques heures (Infomaniak annonce jusqu’à 48 h). `www.brahovic.ch` y redirige automatiquement. L’ancienne adresse, elle, ne fonctionne plus.
+1. **Settings > Pages > Custom domain** : remplacer `brahovic.daskren.ch` par `brahovic.ch` (sans `www`), puis **Save**. L’ancien domaine cesse de répondre dès ce moment.
+2. **Fichiers `CNAME`** : remplacer le domaine dans `CNAME` et `public/CNAME` (le domaine seul, sans `https://` ni `/`), commiter et pousser sur `main`. Le push relance le déploiement.
+3. **Feu vert** à Benjamin pour l’étape 2.3.
+
+### 2.3 Benjamin : modifier le DNS chez Infomaniak
+
+Deux possibilités :
+
+- **Le faire soi-même**, en suivant les étapes ci-dessous, puis prévenir le développeur que c’est fait.
+- **Donner l’accès au développeur**, qui fait alors ces étapes lui-même. Dans le Manager Infomaniak, l’ajouter comme utilisateur de son organisation, avec accès au domaine `brahovic.ch` (aide Infomaniak : [ajouter un utilisateur à une Organisation](https://www.infomaniak.com/fr/support/faq/1404)). À faire de préférence dès l’étape 2.1, pour ne pas prolonger la coupure.
+
+Les étapes dans la zone DNS :
+
+1. Se connecter sur [manager.infomaniak.com](https://manager.infomaniak.com) et ouvrir la [liste des domaines](https://manager.infomaniak.com/v3/ng/products/web/domains).
+2. Cliquer sur `brahovic.ch`, puis sur **Zone DNS** dans le menu de gauche. Un tableau liste les entrées actuelles.
+3. **Supprimer les anciennes entrées du site** : les lignes de type **A**, **AAAA** ou **CNAME** dont la source est vide (le domaine lui-même) ou `www`. Pour chacune : menu **⋮** à droite de la ligne, **Supprimer**, puis confirmer. Ne toucher à aucune autre ligne, en particulier **MX** et **TXT**, qui font fonctionner les e-mails.
+4. **Ajouter les adresses de GitHub** : **Ajouter une entrée**, choisir **A**, **Suivant**. Laisser **Source** vide, mettre `185.199.108.153` dans **Cible**, garder le **TTL** proposé, puis **Enregistrer**. Recommencer pour `185.199.109.153`, `185.199.110.153` et `185.199.111.153`.
+5. **Ajouter le www** : **Ajouter une entrée**, choisir **CNAME**, **Suivant**. **Source** : `www`, **Cible** : `gwengustin.github.io`, puis **Enregistrer**.
+
+Au final, le tableau doit contenir ces cinq lignes pour le site :
+
+```text
+Source   Type    Cible
+(vide)   A       185.199.108.153
+(vide)   A       185.199.109.153
+(vide)   A       185.199.110.153
+(vide)   A       185.199.111.153
+www      CNAME   gwengustin.github.io
+```
+
+### 2.4 Développeur : terminer
+
+1. **Vérifier le DNS** : **Settings > Pages** doit afficher « DNS check successful » (bouton **Check again** pour relancer la vérification). Côté poste, `Resolve-DnsName brahovic.ch` dans PowerShell doit renvoyer les quatre IP de GitHub. Infomaniak annonce jusqu’à 48 h de propagation.
+2. **Enforce HTTPS** : le cocher dans **Settings > Pages** dès que le certificat est émis (jusqu’à 24 h ; tant qu’il ne l’est pas, la case est grisée).
+3. **Ancien domaine** : supprimer l’enregistrement DNS `brahovic` sur `daskren.ch`. Un enregistrement qui pointe vers GitHub sans site rattaché peut être repris par un autre compte.
+4. **Ce README** : mettre à jour l’adresse du site en tête du fichier, ainsi que la section « DNS actuel » et le domaine cité dans les réglages GitHub (chapitre 3.5).
+5. **Accès Infomaniak** : s’il a été donné, prévenir Benjamin qu’il peut le retirer.
+
+Le site s’affiche alors sur `brahovic.ch`, et `www.brahovic.ch` y redirige automatiquement.
+
+Cas particuliers :
+
+- **Serveurs de noms** : la zone DNS du Manager Infomaniak ne s’applique que si le domaine utilise les serveurs de noms d’Infomaniak.
+- **IPv6** (facultatif) : quatre enregistrements AAAA, source vide, vers `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153` et `2606:50c0:8003::153`.
+- **Sous-domaine seul** (`portfolio.exemple.ch`) : un seul enregistrement `CNAME` du sous-domaine vers `gwengustin.github.io`, pas d’enregistrement A.
+- **Cloudflare** : proxy désactivé (nuage gris), sinon GitHub n’émet pas le certificat HTTPS.
+- **Dépôt transféré sur un autre compte GitHub** : la cible devient `<compte>.github.io` au lieu de `gwengustin.github.io`.
 
 ---
 
-## Pour les développeurs
+## 3. Pour les développeurs
 
 Site Next.js 16 (App Router), React 19 et TypeScript, exporté en statique (`output: "export"`, dans `out/`) et publié sur GitHub Pages. Ni serveur ni base de données : le contenu est dans `content/`, les médias dans `public/`, et les deux s’éditent avec [Pages CMS](https://pagescms.org), qui commite directement sur `main`.
 
-### Code
+### 3.1 Code
 
 - `content/projects.json` : la liste des projets.
 - `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits, CV).
@@ -95,7 +131,7 @@ Réglages qui ne passent pas par Pages CMS :
 - Le nom « Benjamin Brahovic » : `src/app/home.tsx` (bandeau du haut, bande du nom) et `src/app/layout.tsx` (titre de l’onglet).
 - Cadrage du portrait sur la bande du nom : `.strip-name-photo` dans `src/app/globals.css`. Il suppose des portraits 3:2 (les actuels font 3984 × 2660 px), le point entre les yeux à environ 30 % du haut.
 
-### Lancer et vérifier
+### 3.2 Lancer et vérifier
 
 ```powershell
 npm install
@@ -104,11 +140,11 @@ npm run lint
 npm run build    # export statique dans out/
 ```
 
-### Images
+### 3.3 Images
 
 `predev` et `prebuild` lancent `scripts/optimize-images.mjs` : pour chaque image de `public/projects/` et `public/portraits/`, une copie WebP à chaque largeur de `image-widths.json`, dans `public/_img/` (non versionné, régénéré seulement quand la source est plus récente). Le loader `src/image-loader.ts` y fait pointer `next/image` et les portraits posés en fond CSS.
 
-### Pages CMS
+### 3.4 Pages CMS
 
 L’interface (menus, champs, aides, validations, dossiers et formats des médias) est décrite dans `.pages.yml`. Pages CMS lit ce fichier sur `main` : une modification est prise en compte dès qu’elle est poussée. Documentation : [pagescms.org/docs](https://pagescms.org/docs/).
 
@@ -118,7 +154,7 @@ L’interface (menus, champs, aides, validations, dossiers et formats des média
 2. Elle accepte l’invitation reçue par e-mail, en créant un compte GitHub si besoin. L’invitation expire après 7 jours ; tant qu’elle est en attente (« Pending Invite »), son lien peut être copié avec l’icône à côté et envoyé directement.
 3. Elle se connecte sur [app.pagescms.org](https://app.pagescms.org) avec GitHub. Si le dépôt n’y apparaît pas, l’application GitHub « Pages CMS » doit être autorisée sur ce dépôt (**Settings > Applications** du compte propriétaire du dépôt).
 
-### Déploiement GitHub Pages
+### 3.5 Déploiement GitHub Pages
 
 Chaque push sur `main` (dont chaque enregistrement dans Pages CMS) lance `.github/workflows/deploy-pages.yml` : `npm ci`, `npm run build`, puis publication de `out/` sur GitHub Pages. Si le build échoue, la version précédente reste en ligne ; la cause habituelle est une image référencée dans `content/` mais absente ou illisible.
 
@@ -153,23 +189,3 @@ Proxy : désactivé
 #### En cas de 404 « There isn’t a GitHub Pages site here »
 
 Le DNS fonctionne (le domaine arrive bien chez GitHub), mais aucun site Pages n’est rattaché au domaine. Vérifier dans **Settings > Pages** que la source est **GitHub Actions** et que **Custom domain** contient le bon domaine, puis relancer le déploiement.
-
-#### Changer de domaine
-
-Le pendant de [Changer de nom de domaine](#changer-de-nom-de-domaine), quand Benjamin envoie le nouveau domaine. GitHub recommande de déclarer le domaine avant de configurer le DNS, pour qu’aucun autre compte ne puisse le revendiquer entre-temps.
-
-1. **Settings > Pages > Custom domain** : remplacer `brahovic.daskren.ch` par le nouveau domaine (`brahovic.ch`, sans `www`), **Save**. L’ancien domaine cesse de répondre dès ce moment : le faire quand Benjamin est prêt à modifier son DNS dans la foulée.
-2. **Fichiers `CNAME`** : remplacer le domaine dans `CNAME` et `public/CNAME` (le domaine seul, sans `https://` ni `/`), commiter et pousser sur `main`. Le push relance le déploiement.
-3. **Feu vert à Benjamin** pour l’étape DNS chez Infomaniak. Une fois le DNS propagé, **Settings > Pages** affiche « DNS check successful » (bouton **Check again** pour relancer la vérification). Contrôle côté poste : `Resolve-DnsName brahovic.ch` dans PowerShell doit renvoyer les quatre IP de GitHub.
-4. **Enforce HTTPS** : le cocher dans **Settings > Pages** dès que le certificat est émis (jusqu’à 24 h ; tant qu’il ne l’est pas, la case est grisée).
-5. **Ancien domaine** : supprimer l’enregistrement DNS `brahovic` sur `daskren.ch`. Un enregistrement qui pointe vers GitHub sans site rattaché peut être repris par un autre compte.
-6. **Ce README** : mettre à jour l’adresse du site en tête du fichier, la section « DNS actuel » et le domaine cité dans les réglages GitHub.
-
-Points à connaître :
-
-- **Infomaniak** : la zone DNS du Manager ne s’applique que si le domaine utilise les serveurs de noms d’Infomaniak. Une source vide désigne le domaine lui-même. Infomaniak annonce jusqu’à 48 h de propagation.
-- **Sous-domaine seul** (`portfolio.exemple.ch`, `www.exemple.ch`) : un seul enregistrement `CNAME` du sous-domaine vers `gwengustin.github.io`, pas d’enregistrement A.
-- **Domaine nu** (`exemple.ch`) : les quatre enregistrements A ci-dessus, et pour l’IPv6 quatre AAAA : `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`. Avec le `CNAME` `www`, GitHub redirige `www.exemple.ch` vers `exemple.ch`.
-- **Cloudflare** : proxy désactivé (nuage gris), sinon le certificat HTTPS de GitHub n’est pas émis.
-- **Dépôt transféré sur un autre compte GitHub** : la cible devient `<compte>.github.io` au lieu de `gwengustin.github.io`.
-- **Un seul domaine par site** : l’ancien domaine ne redirige pas vers le nouveau.
