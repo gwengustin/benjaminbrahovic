@@ -52,7 +52,7 @@ En cas de doute, l’onglet **Actions** du dépôt sur GitHub montre la mise en 
 
 ## 2. Changer de nom de domaine
 
-Exemple avec le domaine `brahovic.ch`, géré chez Infomaniak. Quatre étapes, dans cet ordre.
+Le site est aujourd’hui sur `brahovic.ch`, dont le DNS est géré chez Infomaniak. Pour le déplacer sur un autre domaine, appelé ici `nouveau.ch`, quatre étapes, dans cet ordre. Les écrans décrits sont ceux d’Infomaniak ; chez un autre fournisseur, les noms changent mais les entrées à créer sont les mêmes.
 
 ### 2.1 Benjamin : informer le développeur
 
@@ -62,7 +62,7 @@ Envoyer au développeur le nouveau nom de domaine, et convenir ensemble d’un m
 
 GitHub recommande de déclarer le domaine avant de modifier le DNS, pour qu’aucun autre compte ne puisse le revendiquer entre-temps.
 
-1. **Settings > Pages > Custom domain** : remplacer `brahovic.daskren.ch` par `brahovic.ch` (sans `www`), puis **Save**. L’ancien domaine cesse de répondre dès ce moment.
+1. **Settings > Pages > Custom domain** : remplacer le domaine actuel par `nouveau.ch` (sans `www`), puis **Save**. L’ancien domaine cesse de répondre dès ce moment.
 2. **Fichiers `CNAME`** : remplacer le domaine dans `CNAME` et `public/CNAME` (le domaine seul, sans `https://` ni `/`), commiter et pousser sur `main`. Le push relance le déploiement.
 3. **Feu vert** à Benjamin pour l’étape 2.3.
 
@@ -71,17 +71,24 @@ GitHub recommande de déclarer le domaine avant de modifier le DNS, pour qu’au
 Deux possibilités :
 
 - **Le faire soi-même**, en suivant les étapes ci-dessous, puis prévenir le développeur que c’est fait.
-- **Donner l’accès au développeur**, qui fait alors ces étapes lui-même. Dans le Manager Infomaniak, l’ajouter comme utilisateur de son organisation, avec accès au domaine `brahovic.ch` (aide Infomaniak : [ajouter un utilisateur à une Organisation](https://www.infomaniak.com/fr/support/faq/1404)). À faire de préférence dès l’étape 2.1, pour ne pas prolonger la coupure.
+- **Donner l’accès au développeur**, qui fait alors ces étapes lui-même. Dans le Manager Infomaniak, l’ajouter comme utilisateur de son organisation, avec accès au domaine (aide Infomaniak : [ajouter un utilisateur à une Organisation](https://www.infomaniak.com/fr/support/faq/1404)). À faire de préférence dès l’étape 2.1, pour ne pas prolonger la coupure.
 
 Les étapes dans la zone DNS :
 
 1. Se connecter sur [manager.infomaniak.com](https://manager.infomaniak.com) et ouvrir la [liste des domaines](https://manager.infomaniak.com/v3/ng/products/web/domains).
-2. Cliquer sur `brahovic.ch`, puis sur **Zone DNS** dans le menu de gauche. Un tableau liste les entrées actuelles.
-3. **Supprimer les anciennes entrées du site** : les lignes de type **A**, **AAAA** ou **CNAME** dont la source est vide (le domaine lui-même) ou `www`. Pour chacune : menu **⋮** à droite de la ligne, **Supprimer**, puis confirmer. Ne toucher à aucune autre ligne, en particulier **MX** et **TXT**, qui font fonctionner les e-mails.
-4. **Ajouter les adresses de GitHub** : **Ajouter une entrée**, choisir **A**, **Suivant**. Laisser **Source** vide, mettre `185.199.108.153` dans **Cible**, garder le **TTL** proposé, puis **Enregistrer**. Recommencer pour `185.199.109.153`, `185.199.110.153` et `185.199.111.153`.
-5. **Ajouter le www** : **Ajouter une entrée**, choisir **CNAME**, **Suivant**. **Source** : `www`, **Cible** : `gwengustin.github.io`, puis **Enregistrer**.
+2. Cliquer sur `nouveau.ch`, puis sur **Zone DNS** dans le menu de gauche. Un tableau liste les entrées actuelles.
+3. **Supprimer les anciennes entrées du site**, s’il y en a : les lignes de type **A**, **AAAA** ou **CNAME** dont la source est le domaine lui-même ou `www`. Pour chacune : menu **⋮** à droite de la ligne, **Supprimer**, puis confirmer.
+4. **Ajouter les adresses de GitHub** : **Ajouter un enregistrement**, choisir **A**, **Suivant**. Laisser **Source** vide, mettre `185.199.108.153` dans **Cible**, garder le **TTL** proposé, puis **Enregistrer**. Recommencer pour `185.199.109.153`, `185.199.110.153` et `185.199.111.153`.
+5. **Ajouter les adresses IPv6** (facultatif, mais `brahovic.ch` les a) : même chose avec le type **AAAA** et les cibles `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153` et `2606:50c0:8003::153`.
+6. **Ajouter le www** : **Ajouter un enregistrement**, choisir **CNAME**, **Suivant**. **Source** : `www`, **Cible** : `gwengustin.github.io`, puis **Enregistrer**.
 
-Au final, le tableau doit contenir ces cinq lignes pour le site :
+**Ne rien supprimer d’autre.** Les autres lignes de la zone n’ont rien à voir avec le site :
+
+- **NS** : les serveurs de noms d’Infomaniak ;
+- **MX**, **TXT** (`v=spf1…`) et **TXT (DKIM)** (`…_domainkey`) : la réception et l’envoi des e-mails ;
+- **CNAME `autoconfig` et `autodiscover`** : la configuration automatique de la boîte mail dans Outlook, Thunderbird ou sur le téléphone.
+
+Au final, la zone contient ces lignes pour le site (voir aussi « DNS actuel » au chapitre 3.5) :
 
 ```text
 Source   Type    Cible
@@ -89,24 +96,28 @@ Source   Type    Cible
 (vide)   A       185.199.109.153
 (vide)   A       185.199.110.153
 (vide)   A       185.199.111.153
+(vide)   AAAA    2606:50c0:8000::153   (facultatif, de même pour les trois suivantes)
+(vide)   AAAA    2606:50c0:8001::153
+(vide)   AAAA    2606:50c0:8002::153
+(vide)   AAAA    2606:50c0:8003::153
 www      CNAME   gwengustin.github.io
 ```
 
 ### 2.4 Développeur : terminer
 
-1. **Vérifier le DNS** : **Settings > Pages** doit afficher « DNS check successful » (bouton **Check again** pour relancer la vérification). Côté poste, `Resolve-DnsName brahovic.ch` dans PowerShell doit renvoyer les quatre IP de GitHub. Infomaniak annonce jusqu’à 48 h de propagation.
-2. **Enforce HTTPS** : le cocher dans **Settings > Pages** dès que le certificat est émis (jusqu’à 24 h ; tant qu’il ne l’est pas, la case est grisée).
-3. **Ancien domaine** : supprimer l’enregistrement DNS `brahovic` sur `daskren.ch`. Un enregistrement qui pointe vers GitHub sans site rattaché peut être repris par un autre compte.
-4. **Ce README** : mettre à jour l’adresse du site en tête du fichier, ainsi que la section « DNS actuel » et le domaine cité dans les réglages GitHub (chapitre 3.5).
-5. **Accès Infomaniak** : s’il a été donné, prévenir Benjamin qu’il peut le retirer.
+1. **Vérifier le DNS** : **Settings > Pages** doit afficher « DNS check successful » (bouton **Check again** pour relancer la vérification). Côté poste, interroger directement le serveur d’Infomaniak, pour ne pas lire une ancienne réponse en cache : `Resolve-DnsName nouveau.ch -Server ns31.infomaniak.com -TcpOnly` dans PowerShell doit renvoyer les quatre IP de GitHub. Les autres serveurs DNS suivent en une heure environ (TTL de la zone), Infomaniak annonce jusqu’à 48 h.
+2. **Enforce HTTPS** : changer de domaine décoche la case. La recocher dans **Settings > Pages** dès que le certificat est émis (quelques minutes à 24 h ; tant qu’il ne l’est pas, la case est grisée).
+3. **Relancer le déploiement** : **Actions > Build and deploy GitHub Pages > Re-run all jobs**. Sans cela, `http://nouveau.ch` peut continuer à s’afficher sans rediriger vers `https://`. Vérifier ensuite que `http://nouveau.ch`, `http://www.nouveau.ch` et `https://www.nouveau.ch` redirigent tous vers `https://nouveau.ch`.
+4. **Ancien domaine** : supprimer, chez son fournisseur DNS, les enregistrements qui pointaient vers GitHub (A, AAAA ou CNAME vers `gwengustin.github.io`). Un enregistrement qui pointe vers GitHub sans site rattaché peut être repris par un autre compte. Si l’ancien domaine sert aussi aux e-mails, garder ses lignes MX et TXT.
+5. **Ce README** : mettre à jour l’adresse du site en tête du fichier, l’exemple d’adresse de projet (1.2), le domaine cité dans les réglages GitHub et la section « DNS actuel » (3.5). Dans `.pages.yml`, l’aide du champ **Adresse de la page** cite aussi le domaine.
+6. **Accès Infomaniak** : s’il a été donné, prévenir Benjamin qu’il peut le retirer.
 
-Le site s’affiche alors sur `brahovic.ch`, et `www.brahovic.ch` y redirige automatiquement.
+Le site s’affiche alors sur `nouveau.ch`, et `www.nouveau.ch` y redirige automatiquement.
 
 Cas particuliers :
 
-- **Serveurs de noms** : la zone DNS du Manager Infomaniak ne s’applique que si le domaine utilise les serveurs de noms d’Infomaniak.
-- **IPv6** (facultatif) : quatre enregistrements AAAA, source vide, vers `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153` et `2606:50c0:8003::153`.
-- **Sous-domaine seul** (`portfolio.exemple.ch`) : un seul enregistrement `CNAME` du sous-domaine vers `gwengustin.github.io`, pas d’enregistrement A.
+- **Serveurs de noms** : la zone DNS du Manager Infomaniak ne s’applique que si le domaine utilise les serveurs de noms d’Infomaniak (`ns31` et `ns32.infomaniak.com`, lignes NS de la zone).
+- **Sous-domaine seul** (`portfolio.exemple.ch`) : un seul enregistrement `CNAME` du sous-domaine vers `gwengustin.github.io`, pas d’enregistrement A ni AAAA.
 - **Cloudflare** : proxy désactivé (nuage gris), sinon GitHub n’émet pas le certificat HTTPS.
 - **Dépôt transféré sur un autre compte GitHub** : la cible devient `<compte>.github.io` au lieu de `gwengustin.github.io`.
 
@@ -190,6 +201,10 @@ Source   Type    Cible
 (vide)   A       185.199.109.153
 (vide)   A       185.199.110.153
 (vide)   A       185.199.111.153
+(vide)   AAAA    2606:50c0:8000::153
+(vide)   AAAA    2606:50c0:8001::153
+(vide)   AAAA    2606:50c0:8002::153
+(vide)   AAAA    2606:50c0:8003::153
 www      CNAME   gwengustin.github.io
 ```
 
