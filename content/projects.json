@@ -5,6 +5,10 @@
     "role": "Lighting Designer",
     "description": "Gabriel doit affronter seul ses doutes de père lorsque Sasha lui reste confiée pour une journée d’été.",
     "image": "/projects/instinct.jpg",
+    "images": [
+      "/projects/instinct2.jpg",
+      "/projects/instinct3.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/l-instinct-paternel/3887e3bb793649a9a311ba58b0a7c594",
     "linkLabel": "Fiche Swiss Films"
   },
@@ -14,6 +18,11 @@
     "role": "Cinematographer · Producer",
     "description": "Eros traverse une dépression qui prend la forme d’une entité envahissante, dans un voyage initiatique vers l’acceptation de soi.",
     "image": "/projects/chaos.jpg",
+    "images": [
+      "/projects/chaos-affiche.jpg",
+      "/projects/chaos2.jpg",
+      "/projects/chaos3.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/le-sens-du-chaos/822797ed396e433fb201b2d0e5386a6b",
     "linkLabel": "Fiche Swiss Films"
   },
@@ -23,6 +32,11 @@
     "role": "Lighting Designer",
     "description": "Dans une ville décadente du futur, Alwyn doit choisir entre son environnement hostile et une communauté devenue elle aussi menaçante.",
     "image": "/projects/araignees.jpg",
+    "images": [
+      "/projects/araignees-affiche.jpg",
+      "/projects/araignees2.jpg",
+      "/projects/araignees3.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/des-araignees-dans-le-coeur/6886db6bbc4447cfbb990948f469792c",
     "linkLabel": "Fiche Swiss Films"
   },
@@ -32,6 +46,10 @@
     "role": "Cinematographer",
     "description": "Ryan, roi de la fête, et Léo, son ami introverti, voient leur amitié mise à l’épreuve par un voyage où les points de vue se mêlent.",
     "image": "/projects/dissonance.jpg",
+    "images": [
+      "/projects/dissonance2.jpg",
+      "/projects/dissonance3.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/dissonance/3c7b8a0feb614d45ac8b3d51a0095492",
     "linkLabel": "Fiche Swiss Films"
   },
@@ -41,6 +59,9 @@
     "role": "Lighting Designer",
     "description": "Une histoire portée par les rencontres, les territoires naturels et les transformations qui surviennent pendant un été partagé.",
     "image": "/projects/ete.jpeg",
+    "images": [
+      "/projects/ete2.jpg"
+    ],
     "url": "https://www.swissfilms.ch/fr/movie/un-ete-a-m/6424bb9fd2e1480fa98198d459739a9c",
     "linkLabel": "Fiche Swiss Films"
   },
