@@ -25,6 +25,7 @@ content:
     type: file
     path: content/projects.json
     list: true
+    # Les projets s’affichent dans l’ordre de cette liste : glisser un élément pour le déplacer.
     fields:
       - name: title
         label: Titre
@@ -33,7 +34,7 @@ content:
         required: true
       - name: home
         label: Afficher sur l’accueil
-        description: "⚠ 6 projets au maximum. Au-delà, seuls les 6 plus récents cochés s’affichent. Décoché, le projet reste visible à son adresse."
+        description: "⚠ 6 projets au maximum. Au-delà, seuls les 6 premiers cochés de la liste s’affichent. L’accueil suit l’ordre de la liste : glisser un projet pour le déplacer. Décoché, le projet reste visible à son adresse."
         type: boolean
         default: true
       - name: slug
@@ -46,7 +47,6 @@ content:
           message: Minuscules sans accents, chiffres et tirets seulement, par exemple mon-film.
       - name: year
         label: Année
-        description: Les projets s’affichent du plus récent au plus ancien, quel que soit leur ordre ici.
         type: string
         required: true
         pattern:
@@ -80,17 +80,17 @@ content:
           unique: true
       - name: url
         label: Lien
-        description: La fiche du film, par exemple sur swissfilms.ch.
+        description: "La fiche du film, par exemple sur swissfilms.ch. Laisser vide : le projet s’affiche sans lien."
         type: string
-        required: true
+        required: false
         pattern:
-          regex: '^https?://.+'
+          regex: '^(https?://.+)?$'
           message: Le lien doit commencer par https://
       - name: linkLabel
         label: Texte du lien
-        description: "Le texte du bouton qui mène au lien, par exemple « Fiche Swiss Films » ou « Bande-annonce ». La flèche ↗ est ajoutée automatiquement."
+        description: "Le texte du bouton qui mène au lien, par exemple « Fiche Swiss Films » ou « Bande-annonce ». La flèche ↗ est ajoutée automatiquement. Laissé vide alors qu’un lien est rempli : « Fiche Swiss Films »."
         type: string
-        required: true
+        required: false
         default: Fiche Swiss Films
 
   - name: about

@@ -9,13 +9,14 @@ import type { Project } from "./home";
 // (page.tsx) et pour la page de chaque projet ([slug]/page.tsx).
 //
 // Tous les projets ont leur page, à l’adresse /<slug>/. L’accueil ne montre que ceux cochés
-// « Afficher sur l’accueil », au plus HOME_MAX, du plus récent (en haut) au plus ancien, quel
-// que soit l’ordre du fichier ; à année égale, l’ordre du fichier départage. La couleur de
+// « Afficher sur l’accueil », au plus HOME_MAX, dans l’ordre du fichier (l’ordre de la liste
+// dans Pages CMS, réglé par glisser-déposer). Le lien est facultatif. La couleur de
 // survol de chaque bande n’est pas saisie : elle est extraite de son image (voir accent.ts),
 // comme les proportions de chaque image de la galerie (voir ratio.ts).
 
-type CmsProject = Omit<Project, "slug" | "accent" | "gallery"> & {
+type CmsProject = Omit<Project, "slug" | "accent" | "gallery" | "linkLabel"> & {
   slug?: string; // vide ou absent : tiré du titre
+  linkLabel?: string; // vide ou absent : « Fiche Swiss Films »
   home?: boolean; // « Afficher sur l’accueil »
 };
 
@@ -79,12 +80,12 @@ const galleryOf = (project: CmsProject) =>
   Array.from(new Set([project.image, ...(project.images ?? [])].filter(Boolean)));
 
 async function load() {
-  const sorted = cms
-    .toSorted((a, b) => Number(b.year) - Number(a.year))
-    .map((project) => ({
-      ...project,
-      slug: project.slug?.trim() || slugify(project.title),
-    }));
+  const sorted = cms.map((project) => ({
+    ...project,
+    slug: project.slug?.trim() || slugify(project.title),
+    url: project.url?.trim() || undefined,
+    linkLabel: project.linkLabel?.trim() || "Fiche Swiss Films",
+  }));
   checkSlugs(sorted);
 
   const all: Project[] = await Promise.all(

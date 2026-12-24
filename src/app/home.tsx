@@ -21,7 +21,7 @@ export type Project = {
   description: string;
   image: string;
   images?: string[];
-  url: string;
+  url?: string; // facultatif : sans lien, pas de bouton
   linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
   accent: string; // couleur du survol, extraite de l’image au build (voir projects.ts)
   // image principale puis galerie, avec le format de chaque image lu au build (voir projects.ts)
@@ -499,14 +499,16 @@ function ProjectPanel({
           <p className="panel-role">{project.role}</p>
           <p className="panel-meta">{project.year}</p>
           <p className="panel-desc">{project.description}</p>
-          <a
-            className="panel-link"
-            href={project.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {project.linkLabel} ↗&#xFE0E;
-          </a>
+          {project.url && (
+            <a
+              className="panel-link"
+              href={project.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {project.linkLabel} ↗&#xFE0E;
+            </a>
+          )}
         </div>
       </div>
       {mosaic &&

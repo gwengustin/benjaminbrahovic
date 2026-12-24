@@ -39,7 +39,7 @@ export default async function ProjectPage({ params }: PageProps<"/[slug]">) {
   if (home.includes(project)) {
     return <Home projects={home} about={about} initial={project.slug} />;
   }
-  // Un projet absent de l’accueil y prend sa place dans l’ordre chronologique, le temps qu’il
+  // Un projet absent de l’accueil y prend sa place dans l’ordre de la liste, le temps qu’il
   // reste ouvert : avant le premier projet de l’accueil qui le suit dans cet ordre.
   const rank = all.indexOf(project);
   const before = home.find((p) => all.indexOf(p) > rank)?.slug ?? null;
