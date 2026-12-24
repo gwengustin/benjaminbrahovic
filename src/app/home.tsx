@@ -143,6 +143,45 @@ const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
 // Durée du rideau : un panneau qui se referme vers le centre, ou s’ouvre depuis le centre
 // (--duration-shutter dans globals.css).
 const SHUT_MS = 350;
+// Durée du glissement d’un projet à l’autre (flèches, clavier, molette, doigt), plus courte
+// que l’ouverture pour enchaîner les projets (--duration-slide dans globals.css).
+const SLIDE_MS = 450;
+
+// Molette : au-delà de WHEEL_THRESHOLD px dans un sens, on passe au projet voisin. Un silence
+// de WHEEL_GAP_MS entre deux événements termine le geste. Si la molette tourne encore
+// WHEEL_REPEAT_MS après un passage, on passe au projet suivant (voir onWheel). Doigt : un
+// balayage d’au moins SWIPE_MIN px.
+const WHEEL_THRESHOLD = 40;
+const WHEEL_GAP_MS = 250;
+const WHEEL_REPEAT_MS = 600;
+const SWIPE_MIN = 60;
+
+// Les derniers événements d’un geste poussent-ils autant que les précédents ? L’élan du pavé
+// tactile, lui, faiblit : la moyenne des plus récents baisse, même si chacun varie beaucoup.
+function stillPushing(sizes: number[]) {
+  const half = Math.floor(sizes.length / 2);
+  if (half < 2) return false;
+  const mean = (values: number[]) => sum(values) / values.length;
+  const older = mean(sizes.slice(0, half));
+  const newer = mean(sizes.slice(half));
+  return newer >= 8 && newer >= older;
+}
+
+// Un élément sous le pointeur, ou l’un de ses parents, peut-il encore défiler dans ce sens ?
+function scrollsInside(target: EventTarget | null, deltaY: number) {
+  for (
+    let el = target instanceof Element ? target : null;
+    el && el !== document.body;
+    el = el.parentElement
+  ) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY !== "auto" && overflowY !== "scroll") continue;
+    if (el.scrollHeight <= el.clientHeight) continue;
+    if (deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    if (deltaY < 0 && el.scrollTop > 0) return true;
+  }
+  return false;
+}
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -741,7 +780,7 @@ export default function Home({
         setArrival("slide");
         setFromStrip(false);
         setActive(to);
-        timer.current = window.setTimeout(() => setPushed(null), OPEN_MS);
+        timer.current = window.setTimeout(() => setPushed(null), SLIDE_MS);
         return;
       }
       setLeaving(true);
@@ -776,14 +815,32 @@ export default function Home({
     go(rowKey(rows[i]), "push");
   };
   const close = useCallback(() => go(null, "push"), [go]);
+  // Un pas demandé pendant un glissement (flèche, clavier, molette, doigt) attend la fin de
+  // celui-ci, un seul à la fois. Renvoie vrai si le projet a changé tout de suite.
+  const queued = useRef(0);
   const step = useCallback(
     (delta: number) => {
       const next = at + delta;
-      if (leaving || pushed || at === -1 || next < 0 || next >= tour.length) return;
+      if (at === -1 || next < 0 || next >= tour.length) {
+        queued.current = 0;
+        return false;
+      }
+      if (leaving || pushed) {
+        queued.current = Math.max(-1, Math.min(1, queued.current + delta)); // un seul en attente
+        return false;
+      }
       go(tour[next], "replace");
+      return true;
     },
     [at, tour, go, leaving, pushed],
   );
+  useEffect(() => {
+    const pending = queued.current;
+    if (leaving || pushed || pending === 0) return;
+    const delta = Math.sign(pending);
+    queued.current = 0;
+    if (step(delta)) queued.current = pending - delta;
+  }, [leaving, pushed, step]);
 
   // boutons précédent et suivant du navigateur
   useEffect(() => {
@@ -825,6 +882,129 @@ export default function Home({
     return () => window.removeEventListener("keydown", onKey);
   }, [active, close, step]);
 
+  // La molette et le pavé tactile, comme les flèches. Un coup de molette ou un balayage fait
+  // passer un projet ; si la molette continue de tourner, ou si un nouveau balayage commence
+  // pendant l’élan du précédent, un autre au bout de WHEEL_REPEAT_MS. L’élan du pavé tactile,
+  // qui envoie encore des événements pendant une seconde mais de plus en plus faibles, ne
+  // compte pas (stillPushing). Un geste qui commence par faire
+  // défiler un texte trop long (ou le panneau, sur mobile) le fait défiler jusqu’au bout sans
+  // changer de projet.
+  //
+  // Pendant un geste, le navigateur envoie tous les événements de molette à l’élément qui était
+  // sous le pointeur au début, même une fois retiré de la page : le panneau poussé hors du
+  // cadre disparaît à la fin du glissement, et la molette ne répondrait plus avant que la
+  // souris bouge. Chaque panneau écoute donc lui-même la molette (catchWheel) : ces événements
+  // remontent encore jusqu’à lui une fois retiré, mais plus jusqu’à window.
+  const wheel = useRef({
+    last: -Infinity,
+    sizes: [] as number[], // tailles des derniers événements du geste
+    pushing: 0, // nombre d’événements d’affilée où le geste pousse encore (stillPushing)
+    sum: 0,
+    done: false,
+    at: -Infinity,
+  });
+  const wheelListener = useRef<((event: WheelEvent) => void) | null>(null);
+  const caught = useRef(new WeakSet<HTMLElement>());
+  const catchWheel = useCallback((panel: HTMLElement | null) => {
+    // pas de nettoyage : l’écoute doit survivre au retrait du panneau ; une seule écoute par
+    // panneau (en développement, React rattache deux fois chaque ref)
+    if (!panel || caught.current.has(panel)) return;
+    caught.current.add(panel);
+    panel.addEventListener(
+      "wheel",
+      (event: WheelEvent) => wheelListener.current?.(event),
+      { passive: true },
+    );
+  }, []);
+  useEffect(() => {
+    if (active === null) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const unit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? window.innerHeight
+            : 1;
+      const delta = event.deltaY * unit;
+      const size = Math.abs(delta);
+      const now = event.timeStamp;
+      const gesture = wheel.current;
+      if (now - gesture.last > WHEEL_GAP_MS) {
+        gesture.sizes = [];
+        gesture.pushing = 0;
+        gesture.sum = 0;
+        gesture.done = false;
+      }
+      gesture.last = now;
+      gesture.sizes = [...gesture.sizes, size].slice(-16);
+      gesture.pushing = stillPushing(gesture.sizes) ? gesture.pushing + 1 : 0;
+      // trois événements d’affilée : l’élan varie beaucoup, il peut sembler repartir un instant
+      if (gesture.done && now - gesture.at >= WHEEL_REPEAT_MS && gesture.pushing >= 3) {
+        gesture.sum = 0;
+        gesture.done = false;
+      }
+      if (gesture.done) return;
+      if (scrollsInside(event.target, event.deltaY)) {
+        gesture.done = true;
+        return;
+      }
+      if (Math.sign(delta) !== Math.sign(gesture.sum)) gesture.sum = 0;
+      gesture.sum += delta;
+      if (Math.abs(gesture.sum) < WHEEL_THRESHOLD) return;
+      gesture.done = true;
+      gesture.at = now;
+      step(gesture.sum > 0 ? 1 : -1);
+    };
+    wheelListener.current = onWheel;
+    // ailleurs que sur un panneau (les bandeaux noirs) ; sur un panneau, voir catchWheel
+    const onWindowWheel = (event: WheelEvent) => {
+      if (!(event.target instanceof Element && event.target.closest(".panel"))) onWheel(event);
+    };
+    window.addEventListener("wheel", onWindowWheel, { passive: true });
+    return () => {
+      wheelListener.current = null;
+      window.removeEventListener("wheel", onWindowWheel);
+    };
+  }, [active, step]);
+
+  // Le doigt, sur mobile : un balayage vers le haut ouvre le projet suivant, vers le bas le
+  // précédent. Comme pour la molette, un panneau qui peut encore défiler dans ce sens défile ;
+  // arrivé au bout, le balayage suivant change de projet.
+  useEffect(() => {
+    if (active === null) return;
+    let start: { x: number; y: number; next: boolean; prev: boolean } | null = null;
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      start =
+        event.touches.length === 1
+          ? {
+              x: touch.clientX,
+              y: touch.clientY,
+              next: !scrollsInside(event.target, 1),
+              prev: !scrollsInside(event.target, -1),
+            }
+          : null;
+    };
+    const onEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (!start || !touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = start.y - touch.clientY; // positif : le doigt est monté
+      const { next, prev } = start;
+      start = null;
+      if (Math.abs(dy) < SWIPE_MIN || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+      if (dy > 0 && next) step(1);
+      if (dy < 0 && prev) step(-1);
+    };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [active, step]);
+
   const { tracks, offset, visible, full } = layout(rows, activeIndex);
   // le titre d’une bande sur deux est à droite, en commençant par la première ; la bande d’un
   // projet hors accueil ne décale pas les suivantes
@@ -844,7 +1024,9 @@ export default function Home({
 
       <div className="frame" style={frameVars(rows)}>
         <div
-          className={instant ? "strips is-instant" : "strips"}
+          className={
+            "strips" + (instant ? " is-instant" : pushed ? " is-slide" : "")
+          }
           style={{
             gridTemplateRows: tracks.join(" "),
             transform: `translateY(${offset})`,
@@ -933,6 +1115,7 @@ export default function Home({
                       (isOpen && leaving ? " is-leaving" : "")
                     }
                     style={{ height: full }}
+                    ref={catchWheel}
                     role="region"
                     aria-label={label}
                     inert={isClosing || isPushed}

@@ -111,6 +111,7 @@
     1
   ); /* ouverture d’une bande (OPEN_EASING dans home.tsx) */
   --duration-open: 0.7s; /* idem (OPEN_MS) */
+  --duration-slide: 0.45s; /* glissement d’un projet à l’autre (SLIDE_MS dans home.tsx) */
   --duration-shutter: 0.35s; /* rideau d’un panneau vers le centre (SHUT_MS dans home.tsx) */
   --hover-delay: 0.15s; /* attente avant l’effet de survol des bandes */
 }
@@ -226,6 +227,10 @@ button {
   transition:
     grid-template-rows var(--duration-open) var(--ease-open),
     transform var(--duration-open) var(--ease-open);
+}
+/* d’un projet à l’autre (flèches, molette), la grille glisse plus vite qu’à l’ouverture */
+.strips.is-slide {
+  transition-duration: var(--duration-slide);
 }
 /* d’un panneau à l’autre (rideau), les bandes changent de place sans glisser */
 .strips.is-instant {
