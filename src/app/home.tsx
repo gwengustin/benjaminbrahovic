@@ -24,7 +24,7 @@ export type Project = {
   linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
   accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
   // image principale puis galerie, avec le format de chaque image lu au build (voir page.tsx)
-  gallery: { src: string; shape: "portrait" | "landscape" }[];
+  gallery: { src: string; ratio: number }[]; // ratio : largeur / hauteur
 };
 
 // La page de Benjamin (content/about.json, modifiable depuis Pages CMS).
@@ -77,17 +77,8 @@ function frameVars(rows: Row[]) {
   } as CSSProperties;
 }
 
-// Bandes qui restent visibles autour de la bande ouverte : une au-dessus et une en dessous,
-// ou les deux suivantes / précédentes pour la première / la dernière.
-function neighbours(active: number, count: number) {
-  if (active === 0) return [1, 2];
-  if (active === count - 1) return [active - 2, active - 1];
-  return [active - 1, active + 1];
-}
-
-// Hauteurs et décalage vertical quand la bande `active` est ouverte : elle grandit et pousse
-// les autres vers le haut et le bas. Ses voisines restent entières (la bande du nom garde
-// ses 1,6 u) ; la bande ouverte prend le reste du cadre, filets des bandes cachées compris.
+// Hauteurs et décalage vertical quand la bande `active` est ouverte : elle prend tout le cadre,
+// filets compris, et pousse les autres hors du cadre, vers le haut et vers le bas.
 function layout(rows: Row[], active: number | null) {
   const base = rows.map(rowSize);
   if (active === null) {
@@ -97,17 +88,12 @@ function layout(rows: Row[], active: number | null) {
       visible: base.map(() => true),
     };
   }
-  const shown = neighbours(active, rows.length);
-  const hiddenLines = rows.length - 1 - shown.length;
   const tracks = base.map((size, i) =>
-    i === active
-      ? length(sum(base) - sum(shown.map((n) => base[n])), hiddenLines)
-      : length(size),
+    i === active ? length(sum(base), rows.length - 1) : length(size),
   );
-  // on remonte de toutes les bandes au-dessus de la première visible, et de leurs filets
-  const firstVisible = Math.min(active, shown[0]);
-  const offset = length(-sum(base.slice(0, firstVisible)), -firstVisible);
-  const visible = base.map((_, i) => i === active || shown.includes(i));
+  // on remonte de toutes les bandes au-dessus de la bande ouverte, et de leurs filets
+  const offset = length(-sum(base.slice(0, active)), -active);
+  const visible = base.map((_, i) => i === active);
   return { tracks, offset, visible };
 }
 
@@ -144,14 +130,17 @@ const placeIn = (rect: Rect, origin: Rect) => ({
 // À l’ouverture, l’image du panneau (.panel-media-img dans `media`) part exactement de la
 // bande cliquée et glisse jusqu’à sa colonne pendant que la bande s’agrandit : on ne voit
 // qu’une seule image du début à la fin. `source` donne le cadre de départ dans la bande,
-// `inside` anime le contenu de l’image pendant le trajet (teinte, cadrage…).
+// `inside` anime le contenu de l’image pendant le trajet (teinte, cadrage…). `ready` attend
+// que l’image ait sa place définitive (la mosaïque d’un projet se calcule après une mesure).
 function useFlightFromStrip(
   media: RefObject<HTMLDivElement | null>,
   inside: (flight: Flight) => Animation[],
   source: (strip: HTMLElement) => Rect = (strip) =>
     strip.getBoundingClientRect(),
+  ready = true,
 ) {
   useLayoutEffect(() => {
+    if (!ready) return;
     const box = media.current;
     const flyer = box?.querySelector<HTMLElement>(".panel-media-img");
     const panel = box?.closest<HTMLElement>(".panel");
@@ -174,10 +163,128 @@ function useFlightFromStrip(
       animations.forEach((animation) => animation.cancel());
       land();
     };
-    // Seulement à l’ouverture : les paramètres ne changent pas tant que le panneau reste monté.
+    // Seulement à l’ouverture (`ready` ne repasse jamais à faux) : les paramètres ne changent
+    // pas tant que le panneau reste monté.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 }
+
+// ---------- Mosaïque d’un projet ----------
+// Le texte en haut à gauche, puis toutes les images, dans l’ordre, en rangées justifiées :
+// chaque rangée remplit la largeur, et chaque image garde ses proportions (rien n’est
+// recadré). Parmi toutes les façons de couper la suite en rangées, on garde celle qui montre
+// les images le plus grand en tenant dans le panneau, sans défilement. Le texte partage la
+// première rangée avec des images, ou la prend seul (utile pour une image très large).
+
+type Mosaic = { text: Rect; images: Rect[]; full: boolean };
+
+type Space = {
+  width: number;
+  height: number;
+  gap: number;
+  textWidth: number; // largeur du texte, fixée en CSS (.mosaic-text)
+  textHeight: number; // hauteur de son contenu à cette largeur
+};
+
+// Toutes les coupes de n images en rangées consécutives ; au-delà de 14 images (plus de
+// 8 000 coupes), seulement des rangées équilibrées, pour 1 à n rangées.
+function cuts(ratios: number[]): number[][][] {
+  const n = ratios.length;
+  const rowsOf = (ends: number[]) =>
+    ends.map((end, j) =>
+      Array.from({ length: end - (ends[j - 1] ?? 0) }, (_, k) => (ends[j - 1] ?? 0) + k),
+    );
+  if (n <= 14) {
+    return Array.from({ length: 2 ** Math.max(n - 1, 0) }, (_, mask) => {
+      const ends = [];
+      for (let i = 1; i < n; i++) if (mask & (1 << (i - 1))) ends.push(i);
+      return rowsOf([...ends, n]);
+    });
+  }
+  const total = sum(ratios);
+  return Array.from({ length: n }, (_, k) => {
+    const ends: number[] = [];
+    let acc = 0;
+    ratios.forEach((r, i) => {
+      acc += r;
+      if (ends.length < k && acc >= (total * (ends.length + 1)) / (k + 1)) ends.push(i + 1);
+    });
+    return rowsOf([...new Set([...ends, n])]);
+  });
+}
+
+function arrange(ratios: number[], space: Space): Mosaic {
+  const { width: W, height: H, gap: g, textWidth: tw, textHeight: th } = space;
+  type Plan = { rows: number[][]; alone: boolean; width: number; heights: number[] };
+  let best: { plan: Plan; ok: boolean; score: number } | null = null;
+
+  for (const rows of cuts(ratios)) {
+    for (const alone of [false, true]) {
+      if (alone && rows.length === 0) continue;
+      // chaque rangée : sa somme de proportions et la largeur prise par les intervalles
+      // (et par le texte, s’il est dans la première rangée)
+      const R = rows.map((row) => sum(row.map((i) => ratios[i])));
+      const fixed = rows.map((row, j) => g * (row.length - 1) + (j === 0 && !alone ? tw + g : 0));
+      const above = alone ? th + g : 0; // le texte seul sur sa rangée
+      const gaps = g * (rows.length - 1);
+      const heightAt = (w: number) => R.map((r, j) => (w - fixed[j]) / r);
+      let width = W;
+      if (above + gaps + sum(heightAt(W)) > H) {
+        // trop haut : on rétrécit la mosaïque jusqu’à ce qu’elle tienne
+        width =
+          (H - above - gaps + sum(fixed.map((f, j) => f / R[j]))) / sum(R.map((r) => 1 / r));
+      }
+      const heights = heightAt(width);
+      if (heights.some((h) => h <= 0) || (alone && width < tw)) continue;
+      const textRow = alone ? th : heights[0];
+      const ok = textRow >= th - 1;
+      // la taille des images (la racine de leur surface : une grande image ne vaut pas qu’on
+      // en rapetisse trois) ; si le texte déborde, la mosaïque qui lui laisse le plus de place
+      const score = ok
+        ? sum(rows.flatMap((row, j) => row.map((i) => heights[j] * Math.sqrt(ratios[i]))))
+        : textRow;
+      if (!best || (ok && !best.ok) || (ok === best.ok && score > best.score)) {
+        best = { plan: { rows, alone, width, heights }, ok, score };
+      }
+    }
+  }
+
+  if (!best) {
+    return { text: { left: 0, top: 0, width: tw, height: th }, images: [], full: false };
+  }
+  const { rows, alone, width, heights } = best.plan;
+  const total = (alone ? th + g : 0) + sum(heights) + g * (rows.length - 1);
+  const x0 = Math.max(0, (W - width) / 2);
+  const y0 = Math.max(0, (H - total) / 2);
+  const images: Rect[] = [];
+  let top = y0 + (alone ? th + g : 0);
+  rows.forEach((row, j) => {
+    let left = x0 + (j === 0 && !alone ? tw + g : 0);
+    for (const i of row) {
+      const w = heights[j] * ratios[i];
+      images[i] = { left, top, width: w, height: heights[j] };
+      left += w + g;
+    }
+    top += heights[j] + g;
+  });
+  return {
+    text: { left: x0, top: y0, width: tw, height: alone ? th : heights[0] },
+    images,
+    full: true,
+  };
+}
+
+// Position absolue d’une case, arrondie au pixel pour des bords nets.
+const placed = (rect: Rect): CSSProperties => ({
+  left: Math.round(rect.left),
+  top: Math.round(rect.top),
+  width: Math.round(rect.left + rect.width) - Math.round(rect.left),
+  height: Math.round(rect.top + rect.height) - Math.round(rect.top),
+});
+
+// Sur mobile (même seuil que globals.css), pas de mosaïque : le texte puis les images, en
+// pleine largeur, dans un panneau qui défile.
+const MOBILE = "(max-width: 800px)";
 
 // `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
 // qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
@@ -189,46 +296,117 @@ function ProjectPanel({
   project: Project;
   fromStrip: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLDivElement>(null);
+  // null avant la première mesure, "list" sur mobile
+  const [mosaic, setMosaic] = useState<Mosaic | "list" | null>(null);
+  const ratios = project.gallery.map(({ ratio }) => ratio);
+  const ratiosKey = ratios.join();
 
-  // même gris, même teinte de survol que la bande, puis l’image reprend ses couleurs
-  useFlightFromStrip(media, ({ flyer, timing }) => {
-    const tint = flyer.querySelector(".panel-media-tint");
-    return tint && fromStrip
-      ? [tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing)]
-      : [];
-  });
+  useLayoutEffect(() => {
+    const container = box.current;
+    const content = copy.current;
+    const text = content?.parentElement;
+    if (!container || !content || !text) return;
+    const measure = () => {
+      if (window.matchMedia(MOBILE).matches) return setMosaic("list");
+      setMosaic(
+        arrange(ratios, {
+          width: container.clientWidth,
+          height: container.clientHeight,
+          gap: parseFloat(getComputedStyle(container).columnGap) || 0,
+          textWidth: text.offsetWidth,
+          textHeight: content.offsetHeight,
+        }),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(content); // le texte change de hauteur quand la police arrive
+    return () => observer.disconnect();
+    // ratios ne change qu’avec ratiosKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ratiosKey]);
 
+  // même gris, même teinte de survol que la bande, puis l’image reprend ses couleurs ;
+  // le trajet part une fois la mosaïque placée
+  useFlightFromStrip(
+    media,
+    ({ flyer, timing }) => {
+      const tint = flyer.querySelector(".panel-media-tint");
+      return tint && fromStrip
+        ? [tint.animate([{ opacity: 0.9 }, { opacity: 0 }], timing)]
+        : [];
+    },
+    undefined,
+    mosaic !== null,
+  );
+
+  const grid = mosaic && mosaic !== "list" ? mosaic : null;
   return (
-    <>
-      <div className="panel-text">
-        <h2>{project.title}</h2>
-        <p className="panel-role">{project.role}</p>
-        <p className="panel-meta">{project.year}</p>
-        <p className="panel-desc">{project.description}</p>
-        <a
-          className="panel-link"
-          href={project.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {project.linkLabel} ↗&#xFE0E;
-        </a>
-      </div>
+    <div
+      className={mosaic === "list" ? "mosaic is-list" : "mosaic"}
+      ref={box}
+      style={{ "--accent": project.accent } as CSSProperties}
+    >
       <div
-        className="panel-media"
-        ref={media}
-        style={{ "--accent": project.accent } as CSSProperties}
+        className="panel-text mosaic-text"
+        style={grid ? placed(grid.text) : undefined}
       >
-        <div className="panel-media-img">
-          <ProjectGallery
-            key={`${project.title}-${project.image}`}
-            project={project}
-          />
-          <span className="panel-media-tint" aria-hidden="true" />
+        <div ref={copy}>
+          <h2>{project.title}</h2>
+          <p className="panel-role">{project.role}</p>
+          <p className="panel-meta">{project.year}</p>
+          <p className="panel-desc">{project.description}</p>
+          <a
+            className="panel-link"
+            href={project.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {project.linkLabel} ↗&#xFE0E;
+          </a>
         </div>
       </div>
-    </>
+      {mosaic &&
+        project.gallery.map(({ src, ratio }, index) => {
+          const rect = grid?.images[index];
+          const first = index === 0;
+          return (
+            <div
+              key={src}
+              ref={first ? media : undefined}
+              className={first ? "panel-media mosaic-tile" : "mosaic-tile"}
+              style={
+                rect
+                  ? placed(rect)
+                  : ({ "--ratio": ratio } as CSSProperties)
+              }
+            >
+              <div className="panel-media-img">
+                <Image
+                  src={src}
+                  alt={`${project.title} — image ${index + 1}`}
+                  fill
+                  // la première image est celle de la bande : même taille demandée, déjà en cache
+                  sizes={
+                    first
+                      ? "100vw"
+                      : rect
+                        ? `${Math.ceil(rect.width)}px`
+                        : "100vw"
+                  }
+                />
+                {first && (
+                  <span className="panel-media-tint" aria-hidden="true" />
+                )}
+              </div>
+            </div>
+          );
+        })}
+    </div>
   );
 }
 
@@ -373,88 +551,6 @@ function AboutPanel({
   );
 }
 
-// Galerie sans fondu : l’image demandée remplace la précédente une fois chargée (la précédente
-// reste à l’écran en attendant, sans vide entre les deux) ; la suivante est chargée à l’avance.
-function ProjectGallery({ project }: { project: Project }) {
-  const { gallery } = project;
-  const [current, setCurrent] = useState(0); // l’image demandée (point actif)
-  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
-  // l’image à l’écran : `current` dès qu’elle est chargée, la précédente en attendant
-  const [shown, setShown] = useState(0);
-  const ready = loaded.has(gallery[current]?.src);
-  if (ready && shown !== current) setShown(current);
-  const visible = ready ? current : shown;
-  const next = (current + 1) % gallery.length;
-
-  // 5 secondes par image, comptées depuis son apparition ou depuis le dernier clic
-  useEffect(() => {
-    if (gallery.length < 2) return;
-    const timer = window.setTimeout(
-      () => setCurrent((index) => (index + 1) % gallery.length),
-      5000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [current, visible, gallery.length]);
-
-  if (gallery.length === 0) return null;
-  const multiple = gallery.length > 1;
-
-  // Une seule image : pas de clic (il remettait l’image en plein cadre, comme un zoom).
-  return (
-    <div
-      className={multiple ? "project-gallery is-multiple" : "project-gallery"}
-      onClick={multiple ? () => setCurrent(next) : undefined}
-    >
-      {gallery.map(({ src, shape }, index) =>
-        index === visible ||
-        index === current ||
-        index === next ||
-        loaded.has(src) ? (
-          <Image
-            key={src}
-            src={src}
-            alt={
-              index === visible ? `${project.title} — image ${index + 1}` : ""
-            }
-            aria-hidden={index === visible ? undefined : true}
-            width={2000}
-            height={2000}
-            // la première image est celle de la bande : même taille demandée, déjà en cache
-            sizes={index === 0 ? "100vw" : "(max-width: 800px) 90vw, 40vw"}
-            loading="eager"
-            className={`project-gallery-image is-${shape}${index === visible ? " is-visible" : ""}`}
-            onLoad={() =>
-              setLoaded((done) =>
-                done.has(src) ? done : new Set(done).add(src),
-              )
-            }
-          />
-        ) : null,
-      )}
-      {gallery.length > 1 && (
-        <div
-          className="project-gallery-dots"
-          aria-label={`${gallery.length} images`}
-        >
-          {gallery.map(({ src }, index) => (
-            <button
-              type="button"
-              key={src}
-              className={index === current ? "is-current" : undefined}
-              onClick={(event) => {
-                event.stopPropagation();
-                setCurrent(index);
-              }}
-              aria-label={`Afficher l’image ${index + 1}`}
-              aria-current={index === current ? "true" : undefined}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Home({
   projects,
   about,
@@ -580,7 +676,13 @@ export default function Home({
                     >
                       ←
                     </button>
-                    <div className="panel-body">
+                    <div
+                      className={
+                        row.kind === "about"
+                          ? "panel-body"
+                          : "panel-body panel-body-mosaic"
+                      }
+                    >
                       {row.kind === "about" ? (
                         <AboutPanel about={about} fromStrip={fromStrip} />
                       ) : (

@@ -117,11 +117,11 @@ Site Next.js 16 (App Router), React 19 et TypeScript, exporté en statique (`out
 
 - `content/projects.json` : la liste des projets.
 - `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits, CV).
-- `src/app/page.tsx` : lit ces deux fichiers, garde les `SHOWN` (6) projets les plus récents (tri par année ; à égalité, l’ordre du fichier) et calcule pour chacun sa couleur et le format de ses images.
+- `src/app/page.tsx` : lit ces deux fichiers, garde les `SHOWN` (6) projets les plus récents (tri par année ; à égalité, l’ordre du fichier) et calcule pour chacun sa couleur et les proportions de ses images.
 - `src/app/home.tsx` : la page (bandes, panneaux, animations). Les projets sont répartis moitié au-dessus, moitié en dessous de la bande du nom.
 - `src/app/layout.tsx` : polices, titre de l’onglet et description.
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
-- `src/app/shape.ts` : le format (portrait ou paysage) des images de galerie, lu au build.
+- `src/app/ratio.ts` : les proportions des images de galerie, lues au build (la mosaïque d’un projet les place sans les recadrer).
 - `src/app/globals.css` : tous les styles.
 - `public/projects/`, `public/portraits/`, `public/documents/` : images des projets, portraits, CV.
 
