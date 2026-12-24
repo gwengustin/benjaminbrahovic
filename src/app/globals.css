@@ -52,8 +52,7 @@
   --space-5: 20px;
 
   /* ---- Espacements fluides (suivent la taille de l’écran) ---- */
-  --space-gutter: clamp(16px, 3vw, 44px); /* marges du bandeau du haut */
-  --space-inset: clamp(16px, 4vw, 64px); /* titres des bandes depuis le bord */
+  --space-inset: clamp(16px, 4vw, 64px); /* bandeau du haut et titres des bandes, depuis le bord */
   --space-rail: clamp(52px, 7vw, 110px); /* colonnes des flèches d’un panneau */
   --space-column-gap: clamp(
     20px,
@@ -186,7 +185,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-gutter);
+  padding: 0 var(--space-inset);
   color: var(--color-text-muted);
   font-size: var(--text-heading);
   font-weight: 500;
