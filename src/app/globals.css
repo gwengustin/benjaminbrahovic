@@ -90,6 +90,7 @@
     1
   ); /* ouverture d’une bande (OPEN_EASING dans home.tsx) */
   --duration-open: 0.7s; /* idem (OPEN_MS) */
+  --duration-shutter: 0.35s; /* rideau d’un panneau vers le centre (SHUT_MS dans home.tsx) */
   --hover-delay: 0.15s; /* attente avant l’effet de survol des bandes */
 }
 
@@ -204,6 +205,10 @@ button {
     grid-template-rows var(--duration-open) var(--ease-open),
     transform var(--duration-open) var(--ease-open);
 }
+/* d’un panneau à l’autre (rideau), les bandes changent de place sans glisser */
+.strips.is-instant {
+  transition: none;
+}
 
 .row {
   position: relative;
@@ -274,9 +279,12 @@ button {
   color: var(--color-text-inverse);
   line-height: 0.95;
   transform: translateY(-50%);
-  transition: transform 0.35s var(--ease);
+  transition:
+    transform 0.35s var(--ease),
+    opacity 0.3s ease; /* il revient en fondu quand la bande se referme */
 }
-.row:nth-child(odd) .strip-title {
+/* une bande sur deux, en commençant par la première (.is-right, posée dans home.tsx) */
+.row.is-right .strip-title {
   left: auto;
   right: var(--space-inset);
   align-items: flex-end;
@@ -285,7 +293,7 @@ button {
 .strip:hover .strip-title {
   transform: translate(var(--shift-md), -50%);
 }
-.row:nth-child(odd) .strip:hover .strip-title {
+.row.is-right .strip:hover .strip-title {
   transform: translate(calc(-1 * var(--shift-md)), -50%);
 }
 
@@ -421,7 +429,88 @@ button {
   }
 }
 
-/* ← en haut à gauche : projet précédent · → en bas à droite : projet suivant */
+/* Retour à l’accueil en zoom : la bande rétrécit, la première image regagne sa place dans la
+   bande (useFlightToStrip) ; le fond du panneau reste, le reste s’efface tout de suite. */
+.panel.is-closing {
+  animation: none;
+}
+.panel.is-closing .panel-text,
+.panel.is-closing .panel-arrow,
+.panel.is-closing .mosaic-tile:not(.panel-media) {
+  animation: fade-out 0.25s ease forwards;
+}
+/* la bande du nom : tout le panneau s’efface sur la bande qui rétrécit */
+.panel.panel-about.is-closing {
+  animation: fade-out 0.5s ease forwards;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Flèches : le nouveau panneau pousse l’ancien hors du cadre. C’est la grille des bandes qui
+   glisse (home.tsx) ; les deux panneaux restent entiers et collés l’un à l’autre (.is-bottom :
+   calé sur le bas de sa bande), sans fondu. */
+.panel.is-bottom {
+  inset: auto 0 0;
+}
+.panel.is-sliding,
+.panel.is-sliding .panel-body,
+.panel.is-sliding .panel-text,
+.panel.is-sliding .mosaic-tile {
+  animation: none;
+}
+/* Un panneau qui change d’état (poussé, refermé) ne doit pas rejouer ses apparitions :
+   changer de classe relancerait les animations des règles générales (.panel, .panel-body,
+   .mosaic-tile). */
+.panel.is-pushed,
+.panel.is-pushed .panel-body,
+.panel.is-pushed .panel-text,
+.panel.is-pushed .mosaic-tile,
+.panel.is-closing .panel-body {
+  animation: none;
+}
+
+/* Rideau (fermeture d’un projet hors accueil) : le panneau se referme en une ligne au centre.
+   Derrière, du noir plutôt que la bande. Deux animations distinctes, pour qu’un panneau ouvert
+   depuis le centre puisse s’y refermer. */
+.row.is-shutter {
+  background: var(--color-bg);
+}
+.row.is-shutter .strip {
+  visibility: hidden;
+}
+.panel.is-entering {
+  animation: shutter-open var(--duration-shutter) var(--ease-open) both;
+}
+.panel.is-entering .panel-body,
+.panel.is-entering .mosaic-tile {
+  animation: none;
+}
+.panel.is-leaving {
+  animation: shutter-close var(--duration-shutter) var(--ease-open) forwards;
+}
+@keyframes shutter-open {
+  from {
+    clip-path: inset(50% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes shutter-close {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(50% 0);
+  }
+}
+
+/* ↑ en haut à gauche : projet du dessus · ↓ en bas à droite : projet du dessous (les projets
+   glissent verticalement, comme les bandes de l’accueil). Les flèches fines ← et → tournées
+   d’un quart de tour (.panel-arrow-glyph) : ← pointe vers le haut, → vers le bas. */
 .panel-arrow {
   justify-self: center;
   padding: var(--space-arrow-y) 0;
@@ -433,6 +522,10 @@ button {
     opacity 0.2s ease;
   opacity: 0.85;
 }
+.panel-arrow-glyph {
+  display: block;
+  rotate: 90deg;
+}
 .panel-home {
   align-self: start;
 }
@@ -440,12 +533,17 @@ button {
   align-self: end;
 }
 .panel-home:hover {
-  transform: translateX(calc(-1 * var(--shift-sm)));
+  transform: translateY(calc(-1 * var(--shift-sm)));
   opacity: 1;
 }
 .panel-next:hover {
-  transform: translateX(var(--shift-sm));
+  transform: translateY(var(--shift-sm));
   opacity: 1;
+}
+/* pas de projet avant le premier ni après le dernier, ni autour d’un projet hors accueil :
+   la flèche garde sa place, invisible (voir home.tsx) */
+.panel-arrow.is-none {
+  visibility: hidden;
 }
 
 .panel-body {

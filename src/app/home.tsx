@@ -14,6 +14,7 @@ import {
 } from "react";
 
 export type Project = {
+  slug: string; // adresse de sa page, /<slug>/ (voir projects.ts)
   title: string;
   year: string;
   role: string;
@@ -22,8 +23,8 @@ export type Project = {
   images?: string[];
   url: string;
   linkLabel: string; // texte du lien vers la fiche du film, suivi d’une flèche ↗
-  accent: string; // couleur du survol, extraite de l’image au build (voir page.tsx)
-  // image principale puis galerie, avec le format de chaque image lu au build (voir page.tsx)
+  accent: string; // couleur du survol, extraite de l’image au build (voir projects.ts)
+  // image principale puis galerie, avec le format de chaque image lu au build (voir projects.ts)
   gallery: { src: string; ratio: number }[]; // ratio : largeur / hauteur
 };
 
@@ -45,11 +46,26 @@ const frenchSpacing = (text: string) =>
 
 // ---------- Bandes ----------
 // L’ordre des bandes de haut en bas : 3 projets, Benjamin, 3 projets.
-type Row = { kind: "project"; project: Project } | { kind: "about" };
+// `extra` : un projet absent de l’accueil, ouvert depuis son adresse (voir [slug]/page.tsx).
+// Sa bande n’existe que le temps qu’il reste ouvert, sans hauteur au repos : l’accueil garde
+// ses bandes, et les flèches ne le parcourent pas.
+type Row =
+  | { kind: "project"; project: Project; extra?: boolean }
+  | { kind: "about" };
 
-function buildRows(projects: Project[]): Row[] {
+export type Extra = { project: Project; before: string | null }; // before : slug de la bande qui le suit
+
+// La clé d’une bande : le slug du projet, qui est aussi son adresse ; "" pour la bande du nom,
+// qui n’a pas d’adresse.
+const ABOUT = "";
+const rowKey = (row: Row) => (row.kind === "about" ? ABOUT : row.project.slug);
+const urlOf = (key: string | null) => (key ? `/${key}/` : "/");
+const keyOfPath = (pathname: string) =>
+  decodeURIComponent(pathname).replace(/^\/+|\/+$/g, "") || null;
+
+function buildRows(projects: Project[], extra?: Extra): Row[] {
   const half = Math.ceil(projects.length / 2);
-  return [
+  const rows: Row[] = [
     ...projects
       .slice(0, half)
       .map((project) => ({ kind: "project" as const, project })),
@@ -58,11 +74,26 @@ function buildRows(projects: Project[]): Row[] {
       .slice(half)
       .map((project) => ({ kind: "project" as const, project })),
   ];
+  if (extra) {
+    const at = rows.findIndex(
+      (row) => row.kind === "project" && row.project.slug === extra.before,
+    );
+    rows.splice(at === -1 ? rows.length : at, 0, {
+      kind: "project",
+      project: extra.project,
+      extra: true,
+    });
+  }
+  return rows;
 }
 
-// Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u. Entre deux bandes, un filet
+const isExtra = (row: Row) => row.kind === "project" && row.extra === true;
+
+// Hauteurs en « unités de bande » (u). La bande du nom fait 1,6 u, la bande d’un projet hors
+// accueil 0 (ouverte, elle prend tout le cadre comme les autres). Entre deux bandes, un filet
 // de --line-w : --u dans globals.css se calcule à partir de ces deux nombres (frameVars).
-const rowSize = (row: Row) => (row.kind === "about" ? 1.6 : 1);
+const rowSize = (row: Row) =>
+  row.kind === "about" ? 1.6 : isExtra(row) ? 0 : 1;
 const sum = (values: number[]) =>
   values.reduce((total, value) => total + value, 0);
 
@@ -81,20 +112,20 @@ function frameVars(rows: Row[]) {
 // filets compris, et pousse les autres hors du cadre, vers le haut et vers le bas.
 function layout(rows: Row[], active: number | null) {
   const base = rows.map(rowSize);
+  const full = length(sum(base), rows.length - 1); // tout le cadre : la hauteur d’un panneau
   if (active === null) {
     return {
       tracks: base.map((size) => length(size)),
       offset: length(0),
       visible: base.map(() => true),
+      full,
     };
   }
-  const tracks = base.map((size, i) =>
-    i === active ? length(sum(base), rows.length - 1) : length(size),
-  );
+  const tracks = base.map((size, i) => (i === active ? full : length(size)));
   // on remonte de toutes les bandes au-dessus de la bande ouverte, et de leurs filets
   const offset = length(-sum(base.slice(0, active)), -active);
   const visible = base.map((_, i) => i === active);
-  return { tracks, offset, visible };
+  return { tracks, offset, visible, full };
 }
 
 function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
@@ -109,6 +140,12 @@ function StripTitle({ title, subtitle }: { title: string; subtitle: string }) {
 // Durée et courbe de l’ouverture d’une bande (--duration-open et --ease-open dans globals.css).
 const OPEN_MS = 700;
 const OPEN_EASING = "cubic-bezier(.65, 0, .35, 1)";
+// Durée du rideau : un panneau qui se referme vers le centre, ou s’ouvre depuis le centre
+// (--duration-shutter dans globals.css).
+const SHUT_MS = 350;
+
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Rect = { left: number; top: number; width: number; height: number };
 type Flight = {
@@ -146,7 +183,7 @@ function useFlightFromStrip(
     const panel = box?.closest<HTMLElement>(".panel");
     const strip = box?.closest(".row")?.querySelector<HTMLElement>(".strip");
     if (!box || !flyer || !panel || !strip) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion()) return;
 
     // Le panneau a déjà sa hauteur finale : `to` est la place définitive de l’image dans la bande.
     const from = source(strip);
@@ -286,19 +323,81 @@ const placed = (rect: Rect): CSSProperties => ({
 // pleine largeur, dans un panneau qui défile.
 const MOBILE = "(max-width: 800px)";
 
+// À la fermeture vers l’accueil, l’inverse de l’ouverture : la première image regagne sa
+// bande, qui rétrécit, et reprend son gris. Le reste du panneau s’efface (globals.css,
+// .panel.is-closing).
+function useFlightToStrip(
+  media: RefObject<HTMLDivElement | null>,
+  closing: boolean,
+) {
+  useLayoutEffect(() => {
+    if (!closing) return;
+    const box = media.current;
+    const flyer = box?.querySelector<HTMLElement>(".panel-media-img");
+    const panel = box?.closest<HTMLElement>(".panel");
+    const row = box?.closest<HTMLElement>(".row");
+    const frame = row?.closest<HTMLElement>(".frame");
+    if (!box || !flyer || !panel || !row || !frame || reducedMotion()) return;
+
+    // La bande d’arrivée, dans le repère de la bande qui rétrécit : son haut, toute sa largeur,
+    // une unité de bande (--u) de haut.
+    const probe = document.createElement("div");
+    probe.style.height = "var(--u)";
+    frame.append(probe);
+    const u = probe.getBoundingClientRect().height;
+    probe.remove();
+    const { left, top, width } = row.getBoundingClientRect();
+    const strip = { left, top, width, height: u };
+    const to = box.getBoundingClientRect();
+    const timing = {
+      duration: OPEN_MS,
+      easing: OPEN_EASING,
+      fill: "forwards" as const,
+    };
+
+    panel.classList.add("is-flying");
+    const animations = [
+      flyer.animate([placeIn(to, to), placeIn(strip, to)], timing),
+    ];
+    // même gris et même léger agrandissement que l’image de la bande (.strip img)
+    const img = flyer.querySelector("img");
+    if (img)
+      animations.push(
+        img.animate(
+          [
+            { filter: "none", transform: "none" },
+            {
+              filter: "grayscale(1) contrast(0.85) brightness(0.72)",
+              transform: "scale(1.02)",
+            },
+          ],
+          timing,
+        ),
+      );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [media, closing]);
+}
+
 // `fromStrip` : ouvert en cliquant la bande (donc survolée ou focus, avec sa teinte) plutôt
 // qu’avec la flèche. On ne peut pas le lire sur la bande : elle devient `inert` à l’ouverture
-// et perd son :hover.
+// et perd son :hover. `zoom` : ouvert depuis l’accueil, l’image part de la bande (sinon le
+// panneau s’ouvre depuis le centre, sans trajet). `closing` : il se referme vers l’accueil.
 function ProjectPanel({
   project,
   fromStrip,
+  zoom,
+  closing,
 }: {
   project: Project;
   fromStrip: boolean;
+  zoom: boolean;
+  closing: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLDivElement>(null);
+  // l’arrivée compte à l’ouverture seulement : elle change ensuite pour les panneaux suivants
+  const [flies] = useState(zoom);
   // null avant la première mesure, "list" sur mobile
   const [mosaic, setMosaic] = useState<Mosaic | "list" | null>(null);
   const ratios = project.gallery.map(({ ratio }) => ratio);
@@ -341,8 +440,9 @@ function ProjectPanel({
         : [];
     },
     undefined,
-    mosaic !== null,
+    flies && mosaic !== null,
   );
+  useFlightToStrip(media, closing);
 
   const grid = mosaic && mosaic !== "list" ? mosaic : null;
   return (
@@ -468,11 +568,14 @@ const intersect = (a: Rect, b: DOMRect): Rect => {
 function AboutPanel({
   about,
   fromStrip,
+  zoom,
 }: {
   about: About;
   fromStrip: boolean;
+  zoom: boolean;
 }) {
   const media = useRef<HTMLDivElement>(null);
+  const [flies] = useState(zoom); // voir ProjectPanel
 
   // Comme pour les projets, le portrait part de la bande du nom : le cadre glisse jusqu’à sa
   // colonne et la photo passe de son cadrage dans la bande (sur les yeux) à celui du panneau,
@@ -498,6 +601,7 @@ function AboutPanel({
       const rect = strip.getBoundingClientRect();
       return photo ? intersect(photo.getBoundingClientRect(), rect) : rect;
     },
+    flies,
   );
 
   return (
@@ -551,33 +655,164 @@ function AboutPanel({
   );
 }
 
+// `initial` : le slug du projet ouvert au chargement (page d’un projet, [slug]/page.tsx).
+// L’adresse suit le panneau ouvert : /<slug>/ pour un projet, / pour l’accueil et la bande du
+// nom. Ouvrir ajoute une entrée à l’historique, les flèches la remplacent : le bouton retour
+// du navigateur revient à l’accueil.
 export default function Home({
   projects,
   about,
+  initial,
+  extra,
 }: {
   projects: Project[];
   about: About;
+  initial?: string;
+  extra?: Extra;
 }) {
-  const rows = useMemo(() => buildRows(projects), [projects]);
-  const [active, setActive] = useState<number | null>(null);
+  // la clé de la bande ouverte (rowKey), null si tout est fermé
+  const [active, setActive] = useState<string | null>(initial ?? null);
   const [fromStrip, setFromStrip] = useState(false);
-  const open = (i: number) => {
-    setFromStrip(true);
-    setActive(i);
-  };
+  // Comment le panneau ouvert est arrivé : "zoom", sa bande s’est agrandie depuis l’accueil ;
+  // "slide", il a poussé le précédent (flèches) ; "shutter", il s’est ouvert depuis le centre.
+  const [arrival, setArrival] = useState<"zoom" | "slide" | "shutter">("zoom");
+  // Flèches : le panneau précédent, poussé hors du cadre par le nouveau, reste là le temps du
+  // glissement. `down` : le nouveau vient d’en dessous (suivant) et pousse l’ancien vers le haut.
+  const [pushed, setPushed] = useState<{ key: string; down: boolean } | null>(null);
+  const [lastDown, setLastDown] = useState(true); // sens du dernier glissement
+  // le panneau ouvert se referme vers le centre (projet hors accueil, avant l’accueil)
+  const [leaving, setLeaving] = useState(false);
+  // la bande qui se referme en zoom vers l’accueil : son panneau reste là le temps du trajet
+  const [closing, setClosing] = useState<string | null>(null);
+  // les bandes changent de place sans glisser (rideau : on ne voit pas les autres défiler)
+  const [instant, setInstant] = useState(false);
+  // la bande du projet hors accueil : là tant qu’il est ouvert, puis le temps de se refermer
+  const [extraShown, setExtraShown] = useState(extra !== undefined);
+  const extraOpen = extra !== undefined && active === extra.project.slug;
 
-  const close = useCallback(() => setActive(null), []);
-  const step = useCallback(
-    (delta: number) => {
-      setFromStrip(false);
-      setActive((current) =>
-        current === null
-          ? current
-          : (current + delta + rows.length) % rows.length,
+  const rows = useMemo(
+    () => buildRows(projects, extraShown ? extra : undefined),
+    [projects, extra, extraShown],
+  );
+  const found = rows.findIndex((row) => rowKey(row) === active);
+  const activeIndex = active === null || found === -1 ? null : found;
+
+  // les bandes que parcourent les flèches, de haut en bas : celles de l’accueil, sans boucler
+  const tour = useMemo(() => rows.filter((row) => !isExtra(row)).map(rowKey), [rows]);
+  const at = active === null ? -1 : tour.indexOf(active);
+  const hasPrev = at > 0;
+  const hasNext = at !== -1 && at < tour.length - 1;
+
+  // Passer d’un état à l’autre. Depuis l’accueil, la bande s’agrandit (zoom) ; vers l’accueil,
+  // une bande de l’accueil rétrécit (zoom), un projet hors accueil se referme vers le centre
+  // (rideau) ; d’un panneau de l’accueil à un autre, le nouveau s’ouvre en poussant l’ancien :
+  // la grille des bandes glisse, et les deux panneaux restent collés l’un à l’autre.
+  const timer = useRef<number | undefined>(undefined);
+  const extraSlug = extra?.project.slug;
+  const moveTo = useCallback(
+    (to: string | null) => {
+      const from = active;
+      if (to === from) return;
+      window.clearTimeout(timer.current);
+      setLeaving(false);
+      setPushed(null);
+      if (to === extraSlug) setExtraShown(true);
+      if (from === null) {
+        setClosing(null);
+        setInstant(false);
+        setArrival("zoom");
+        setActive(to);
+        return;
+      }
+      if (to === null && from !== extraSlug) {
+        setInstant(false);
+        setClosing(from);
+        setActive(null);
+        timer.current = window.setTimeout(() => setClosing(null), OPEN_MS);
+        return;
+      }
+      if (to !== null && from !== extraSlug && to !== extraSlug) {
+        const keys = rows.map(rowKey);
+        const goesDown = keys.indexOf(to) > keys.indexOf(from);
+        setInstant(false);
+        setClosing(null);
+        setPushed({ key: from, down: goesDown });
+        setLastDown(goesDown);
+        setArrival("slide");
+        setFromStrip(false);
+        setActive(to);
+        timer.current = window.setTimeout(() => setPushed(null), OPEN_MS);
+        return;
+      }
+      setLeaving(true);
+      timer.current = window.setTimeout(
+        () => {
+          setLeaving(false);
+          setInstant(true);
+          setArrival("shutter");
+          setFromStrip(false);
+          setActive(to);
+        },
+        reducedMotion() ? 0 : SHUT_MS,
       );
     },
-    [rows.length],
+    [active, extraSlug, rows],
   );
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const go = useCallback(
+    (key: string | null, how: "push" | "replace") => {
+      moveTo(key);
+      const url = urlOf(key);
+      if (how === "replace") window.history.replaceState(null, "", url);
+      else if (key !== null || url !== window.location.pathname)
+        window.history.pushState(null, "", url);
+    },
+    [moveTo],
+  );
+
+  const open = (i: number) => {
+    setFromStrip(true);
+    go(rowKey(rows[i]), "push");
+  };
+  const close = useCallback(() => go(null, "push"), [go]);
+  const step = useCallback(
+    (delta: number) => {
+      const next = at + delta;
+      if (leaving || pushed || at === -1 || next < 0 || next >= tour.length) return;
+      go(tour[next], "replace");
+    },
+    [at, tour, go, leaving, pushed],
+  );
+
+  // boutons précédent et suivant du navigateur
+  useEffect(() => {
+    const onPop = () => {
+      const key = keyOfPath(window.location.pathname);
+      setFromStrip(false);
+      const known =
+        key !== null && (key === extraSlug || projects.some((p) => p.slug === key));
+      moveTo(known ? key : null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [projects, extraSlug, moveTo]);
+
+  // le projet hors accueil refermé : sa bande disparaît une fois l’accueil revenu
+  useEffect(() => {
+    if (!extraShown || extraOpen) return;
+    const timer = setTimeout(() => setExtraShown(false), OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [extraShown, extraOpen]);
+
+  // le titre de l’onglet suit le projet ouvert (même titre que sa page, voir [slug]/page.tsx)
+  const openRow = activeIndex === null ? null : rows[activeIndex];
+  const openTitle = openRow?.kind === "project" ? openRow.project.title : null;
+  useEffect(() => {
+    document.title = openTitle
+      ? `${openTitle} — Benjamin Brahovic`
+      : "Benjamin Brahovic";
+  }, [openTitle]);
 
   useEffect(() => {
     if (active === null) return;
@@ -590,7 +825,10 @@ export default function Home({
     return () => window.removeEventListener("keydown", onKey);
   }, [active, close, step]);
 
-  const { tracks, offset, visible } = layout(rows, active);
+  const { tracks, offset, visible, full } = layout(rows, activeIndex);
+  // le titre d’une bande sur deux est à droite, en commençant par la première ; la bande d’un
+  // projet hors accueil ne décale pas les suivantes
+  let homeIndex = 0;
 
   return (
     <main className="screen">
@@ -606,21 +844,37 @@ export default function Home({
 
       <div className="frame" style={frameVars(rows)}>
         <div
-          className="strips"
+          className={instant ? "strips is-instant" : "strips"}
           style={{
             gridTemplateRows: tracks.join(" "),
             transform: `translateY(${offset})`,
           }}
         >
           {rows.map((row, i) => {
-            const isOpen = i === active;
+            const isOpen = i === activeIndex;
+            const isClosing = closing !== null && rowKey(row) === closing;
+            const isPushed = pushed !== null && rowKey(row) === pushed.key;
+            // Pendant le glissement, chaque panneau reste collé à l’autre : celui du dessus par
+            // son bas, celui du dessous par son haut (par défaut, un panneau est calé en haut).
+            const bottom = isPushed
+              ? pushed.down
+              : isOpen && arrival === "slide" && !lastDown;
+            // fond noir derrière le rideau (la bande ne doit pas se voir au centre)
+            const shutter = isOpen && (arrival === "shutter" || leaving);
             const label =
               row.kind === "about" ? "Benjamin Brahovic" : row.project.title;
+            const right = homeIndex % 2 === 0;
+            if (!isExtra(row)) homeIndex++;
             return (
               <div
-                key={label}
-                className={isOpen ? "row is-open" : "row"}
-                inert={!visible[i]}
+                key={rowKey(row) || "about"}
+                className={
+                  "row" +
+                  (isOpen || isClosing || isPushed ? " is-open" : "") +
+                  (shutter ? " is-shutter" : "") +
+                  (right ? " is-right" : "")
+                }
+                inert={!visible[i] || (isExtra(row) && !isOpen)}
               >
                 {row.kind === "about" ? (
                   <button
@@ -661,21 +915,46 @@ export default function Home({
                   </button>
                 )}
 
-                {isOpen && (
+                {(isOpen || isClosing || isPushed) && (
                   <section
-                    className="panel panel-flight"
-                    style={{ height: tracks[i] }}
+                    className={
+                      "panel" +
+                      (row.kind === "about" ? " panel-about" : "") +
+                      (isClosing
+                        ? " is-closing"
+                        : isPushed
+                          ? " is-pushed"
+                          : arrival === "shutter"
+                            ? " is-entering"
+                            : arrival === "slide"
+                              ? " is-sliding"
+                              : " panel-flight") +
+                      (bottom ? " is-bottom" : "") +
+                      (isOpen && leaving ? " is-leaving" : "")
+                    }
+                    style={{ height: full }}
                     role="region"
                     aria-label={label}
+                    inert={isClosing || isPushed}
                   >
-                    <button
-                      type="button"
-                      className="panel-arrow panel-home"
-                      onClick={() => step(-1)}
-                      aria-label="Projet précédent"
-                    >
-                      ←
-                    </button>
+                    {/* sans flèche, sa place reste vide : le panneau ne bouge pas */}
+                    {hasPrev ? (
+                      <button
+                        type="button"
+                        className="panel-arrow panel-home"
+                        onClick={() => step(-1)}
+                        aria-label="Projet précédent"
+                      >
+                        <span className="panel-arrow-glyph">←</span>
+                      </button>
+                    ) : (
+                      <span
+                        className="panel-arrow panel-home is-none"
+                        aria-hidden="true"
+                      >
+                        <span className="panel-arrow-glyph">←</span>
+                      </span>
+                    )}
                     <div
                       className={
                         row.kind === "about"
@@ -684,22 +963,37 @@ export default function Home({
                       }
                     >
                       {row.kind === "about" ? (
-                        <AboutPanel about={about} fromStrip={fromStrip} />
+                        <AboutPanel
+                          about={about}
+                          fromStrip={fromStrip}
+                          zoom={arrival === "zoom"}
+                        />
                       ) : (
                         <ProjectPanel
                           project={row.project}
                           fromStrip={fromStrip}
+                          zoom={arrival === "zoom"}
+                          closing={isClosing}
                         />
                       )}
                     </div>
-                    <button
-                      type="button"
-                      className="panel-arrow panel-next"
-                      onClick={() => step(1)}
-                      aria-label="Projet suivant"
-                    >
-                      →
-                    </button>
+                    {hasNext ? (
+                      <button
+                        type="button"
+                        className="panel-arrow panel-next"
+                        onClick={() => step(1)}
+                        aria-label="Projet suivant"
+                      >
+                        <span className="panel-arrow-glyph">→</span>
+                      </button>
+                    ) : (
+                      <span
+                        className="panel-arrow panel-next is-none"
+                        aria-hidden="true"
+                      >
+                        <span className="panel-arrow-glyph">→</span>
+                      </span>
+                    )}
                   </section>
                 )}
               </div>

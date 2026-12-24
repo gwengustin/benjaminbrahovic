@@ -1,6 +1,7 @@
 [
   {
     "title": "L'instinct paternel",
+    "home": true,
     "year": "2026",
     "role": "Lighting Designer",
     "description": "Gabriel doit affronter seul ses doutes de père lorsque Sasha lui reste confiée pour une journée d’été.",
@@ -14,6 +15,7 @@
   },
   {
     "title": "Le sens du chaos",
+    "home": true,
     "year": "2023",
     "role": "Cinematographer · Producer",
     "description": "Eros traverse une dépression qui prend la forme d’une entité envahissante, dans un voyage initiatique vers l’acceptation de soi.",
@@ -28,6 +30,7 @@
   },
   {
     "title": "Des araignées dans le cœur",
+    "home": true,
     "year": "2022",
     "role": "Lighting Designer",
     "description": "Dans une ville décadente du futur, Alwyn doit choisir entre son environnement hostile et une communauté devenue elle aussi menaçante.",
@@ -42,6 +45,7 @@
   },
   {
     "title": "Dissonance",
+    "home": true,
     "year": "2021",
     "role": "Cinematographer",
     "description": "Ryan, roi de la fête, et Léo, son ami introverti, voient leur amitié mise à l’épreuve par un voyage où les points de vue se mêlent.",
@@ -55,6 +59,7 @@
   },
   {
     "title": "Un été à M.",
+    "home": true,
     "year": "2026",
     "role": "Lighting Designer",
     "description": "Une histoire portée par les rencontres, les territoires naturels et les transformations qui surviennent pendant un été partagé.",
@@ -67,6 +72,7 @@
   },
   {
     "title": "La valse sauvage",
+    "home": true,
     "year": "2024",
     "role": "Lighting Designer",
     "description": "Une œuvre où gestes, lumières et mouvements trouvent leur équilibre dans une narration sensible et rythmée.",

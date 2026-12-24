@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { siteUrl } from "./projects";
 
 // Polices servies par le site lui-même (aucune requête vers Google au chargement).
 // Inter : tout le texte. Junicode (Peter S. Baker, licence OFL, fonts/Junicode-OFL.txt) :
@@ -20,6 +21,7 @@ const junicode = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title: "Benjamin Brahovic",
   description: "Portfolio créatif de Benjamin Brahovic.",
 };

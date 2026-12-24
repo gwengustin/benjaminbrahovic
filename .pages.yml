@@ -28,8 +28,22 @@ content:
     fields:
       - name: title
         label: Titre
+        description: "⚠ Si « Adresse de la page » est vide, l’adresse est tirée du titre : changer le titre d’un projet déjà en ligne change son adresse, et les liens déjà partagés ne marchent plus."
         type: string
         required: true
+      - name: home
+        label: Afficher sur l’accueil
+        description: "⚠ 6 projets au maximum. Au-delà, seuls les 6 plus récents cochés s’affichent. Décoché, le projet reste visible à son adresse."
+        type: boolean
+        default: true
+      - name: slug
+        label: Adresse de la page
+        description: "Laisser vide : l’adresse est tirée du titre (« L’instinct paternel » → brahovic.daskren.ch/l-instinct-paternel/). Remplir pour la fixer. ⚠ Changer l’adresse d’un projet déjà en ligne casse les liens déjà partagés."
+        type: string
+        required: false
+        pattern:
+          regex: '^([a-z0-9]+(-[a-z0-9]+)*)?$'
+          message: Minuscules sans accents, chiffres et tirets seulement, par exemple mon-film.
       - name: year
         label: Année
         description: Les projets s’affichent du plus récent au plus ancien, quel que soit leur ordre ici.

@@ -30,9 +30,11 @@ L’invitation est valable 7 jours. Si elle a expiré ou que l’e-mail est intr
 
 ### 1.2 Les projets
 
-- Le site affiche **les 6 projets les plus récents**, d’après le champ **Année**, du plus récent au plus ancien. L’ordre de la liste ne compte pas.
-- Un nouveau projet plus récent prend la place du plus ancien affiché. Celui-ci reste dans la liste, simplement masqué : rien n’est perdu.
-- À année égale, le projet placé le plus haut dans la liste passe en premier.
+- **Chaque projet a sa propre page**, à partager : par exemple `brahovic.daskren.ch/l-instinct-paternel/`. Elle ouvre le site sur ce projet.
+- **Afficher sur l’accueil** : seuls les projets cochés apparaissent sur l’accueil, **6 au maximum**. Au-delà, seuls les 6 plus récents cochés s’affichent. Un projet décoché n’est pas perdu : sa page reste en ligne à la même adresse.
+- Sur l’accueil, les projets vont du plus récent au plus ancien, d’après le champ **Année**. L’ordre de la liste ne compte pas. À année égale, le projet placé le plus haut dans la liste passe en premier.
+- **Adresse de la page** : laissée vide, elle est tirée du titre, en minuscules, sans accents, avec des tirets. Attention : tant que ce champ est vide, **changer le titre change l’adresse**, et les liens déjà partagés ne marchent plus. Pour garder une adresse, la recopier dans ce champ. Changer ce champ casse aussi les anciens liens.
+- Si deux projets ont la même adresse, ou si l’adresse est déjà prise par le site (`projects`, `portraits`, `documents`…), la mise en ligne échoue (voir 1.4) : remplir le champ **Adresse de la page** avec une autre adresse.
 - Images : format paysage, environ 2000 px de large, nom de fichier simple (`instinct.jpg` plutôt que `L'instinct FINAL.jpg`). La couleur de survol est tirée de l’image automatiquement.
 
 ### 1.3 Ma page
@@ -117,8 +119,10 @@ Site Next.js 16 (App Router), React 19 et TypeScript, exporté en statique (`out
 
 - `content/projects.json` : la liste des projets.
 - `content/about.json` : la page de Benjamin (rôle, bio, e-mail, portraits, CV).
-- `src/app/page.tsx` : lit ces deux fichiers, garde les `SHOWN` (6) projets les plus récents (tri par année ; à égalité, l’ordre du fichier) et calcule pour chacun sa couleur et les proportions de ses images.
-- `src/app/home.tsx` : la page (bandes, panneaux, animations). Les projets sont répartis moitié au-dessus, moitié en dessous de la bande du nom.
+- `src/app/projects.ts` : lit `content/projects.json` une fois par build. Il trie les projets (par année ; à égalité, l’ordre du fichier), donne à chacun son adresse (champ `slug`, sinon tirée du titre) et la vérifie : format, doublons, noms déjà pris à la racine de `public/`. Il calcule aussi la couleur de chaque projet et les proportions de ses images, puis garde pour l’accueil les `HOME_MAX` (6) premiers projets marqués `"home": true`.
+- `src/app/page.tsx` : l’accueil, avec ces projets, tous fermés.
+- `src/app/[slug]/page.tsx` : une page statique par projet (`generateStaticParams`, `dynamicParams = false`), soit l’accueil avec ce projet ouvert, avec son titre, sa description et son image d’aperçu. Un projet absent de l’accueil y est inséré à sa place chronologique, sans hauteur au repos : sa bande disparaît à la fermeture.
+- `src/app/home.tsx` : la page (bandes, panneaux, animations). Les projets sont répartis moitié au-dessus, moitié en dessous de la bande du nom. L’adresse suit le panneau ouvert (`history.pushState` à l’ouverture, `replaceState` avec les flèches), et les boutons précédent et suivant du navigateur ouvrent ou ferment le bon projet. Les flèches parcourent les bandes de l’accueil sans boucler : pas de ↑ sur la première, pas de ↓ sur la dernière, aucune sur un projet absent de l’accueil. Transitions : depuis l’accueil, la bande s’agrandit jusqu’à la pleine page, et rétrécit au retour (zoom) ; avec les flèches ↑ ↓ (ou celles du clavier), le projet du dessous ou du dessus s’ouvre en poussant le projet courant hors de la page ; un projet absent de l’accueil se referme vers le centre.
 - `src/app/layout.tsx` : polices, titre de l’onglet et description.
 - `src/app/accent.ts` : la couleur de survol de chaque bande, extraite de son image au build.
 - `src/app/ratio.ts` : les proportions des images de galerie, lues au build (la mosaïque d’un projet les place sans les recadrer).
@@ -127,8 +131,8 @@ Site Next.js 16 (App Router), React 19 et TypeScript, exporté en statique (`out
 
 Réglages qui ne passent pas par Pages CMS :
 
-- Nombre de projets affichés : constante `SHOWN` dans `src/app/page.tsx`.
-- Le nom « Benjamin Brahovic » : `src/app/home.tsx` (bandeau du haut, bande du nom) et `src/app/layout.tsx` (titre de l’onglet).
+- Nombre maximum de projets sur l’accueil : constante `HOME_MAX` dans `src/app/projects.ts` (à changer aussi dans l’aide du champ `home` de `.pages.yml`).
+- Le nom « Benjamin Brahovic » : `src/app/home.tsx` (bandeau du haut, bande du nom, titre de l’onglet quand un projet s’ouvre), `src/app/layout.tsx` et `src/app/[slug]/page.tsx` (titre de l’onglet).
 - Cadrage du portrait sur la bande du nom : `.strip-name-photo` dans `src/app/globals.css`. Il suppose des portraits 3:2 (les actuels font 3984 × 2660 px), le point entre les yeux à environ 30 % du haut.
 
 ### 3.2 Lancer et vérifier
@@ -172,7 +176,7 @@ Le site n’a pas de `basePath` : il doit être servi à la racine d’un domain
 
 Le domaine est écrit dans deux fichiers, à garder tous les deux et identiques :
 
-- `public/CNAME` : copié dans le site exporté (`out/CNAME`).
+- `public/CNAME` : copié dans le site exporté (`out/CNAME`). Il donne aussi l’adresse complète des pages et des images d’aperçu des liens partagés (`siteUrl` dans `src/app/projects.ts`).
 - `CNAME` à la racine : sert si la source repasse un jour sur « Deploy from a branch » ; sans lui, le domaine se détache du site et répond par un 404 « There isn’t a GitHub Pages site here ».
 
 #### DNS actuel
