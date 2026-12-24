@@ -1,6 +1,6 @@
 # Benjamin Brahovic
 
-Le portfolio de Benjamin Brahovic, en ligne sur **https://brahovic.daskren.ch**.
+Le portfolio de Benjamin Brahovic, en ligne sur **https://brahovic.ch**.
 
 - [1. Mettre à jour le site](#1-mettre-à-jour-le-site) : pour Benjamin.
 - [2. Changer de nom de domaine](#2-changer-de-nom-de-domaine) : pour Benjamin et le développeur.
@@ -30,7 +30,7 @@ L’invitation est valable 7 jours. Si elle a expiré ou que l’e-mail est intr
 
 ### 1.2 Les projets
 
-- **Chaque projet a sa propre page**, à partager : par exemple `brahovic.daskren.ch/l-instinct-paternel/`. Elle ouvre le site sur ce projet.
+- **Chaque projet a sa propre page**, à partager : par exemple `brahovic.ch/l-instinct-paternel/`. Elle ouvre le site sur ce projet.
 - **Afficher sur l’accueil** : seuls les projets cochés apparaissent sur l’accueil, **6 au maximum**. Au-delà, seuls les 6 premiers cochés de la liste s’affichent. Un projet décoché n’est pas perdu : sa page reste en ligne à la même adresse.
 - Sur l’accueil, les projets suivent **l’ordre de la liste** dans Pages CMS, de haut en bas. Pour déplacer un projet, le glisser par la poignée ⠿ à gauche. L’année n’a pas d’effet sur l’ordre.
 - **Lien** et **Texte du lien** sont facultatifs. Sans lien, le projet s’affiche sans bouton. Si le lien est rempli mais pas le texte, le bouton s’appelle « Fiche Swiss Films ».
@@ -166,7 +166,7 @@ Chaque push sur `main` (dont chaque enregistrement dans Pages CMS) lance `.githu
 #### Réglages GitHub (Settings > Pages)
 
 - **Source : GitHub Actions.** Pas « Deploy from a branch » : dans ce mode, GitHub publie les fichiers du dépôt tels quels (passés par Jekyll), c’est-à-dire ce README, et non le portfolio.
-- **Custom domain : `brahovic.daskren.ch`.** Avec la source GitHub Actions, le domaine se règle ici ; les fichiers `CNAME` ne sont pas lus.
+- **Custom domain : `brahovic.ch`.** Avec la source GitHub Actions, le domaine se règle ici ; les fichiers `CNAME` ne sont pas lus.
 - **Enforce HTTPS** : coché une fois le certificat émis.
 
 Après un changement de ces réglages, relancer le dernier déploiement : **Actions > Build and deploy GitHub Pages > Re-run all jobs**.
@@ -182,14 +182,18 @@ Le domaine est écrit dans deux fichiers, à garder tous les deux et identiques 
 
 #### DNS actuel
 
-Chez le fournisseur DNS de `daskren.ch` :
+Zone DNS de `brahovic.ch` chez Infomaniak (serveurs de noms `ns31` et `ns32.infomaniak.com`) :
 
 ```text
-Type : CNAME
-Nom : brahovic
-Valeur : gwengustin.github.io
-Proxy : désactivé
+Source   Type    Cible
+(vide)   A       185.199.108.153
+(vide)   A       185.199.109.153
+(vide)   A       185.199.110.153
+(vide)   A       185.199.111.153
+www      CNAME   gwengustin.github.io
 ```
+
+Les entrées **MX** et **TXT** de la zone servent aux e-mails (benjamin@brahovic.ch) : ne pas y toucher.
 
 #### En cas de 404 « There isn’t a GitHub Pages site here »
 

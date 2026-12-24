@@ -39,7 +39,7 @@ content:
         default: true
       - name: slug
         label: Adresse de la page
-        description: "Laisser vide : l’adresse est tirée du titre (« L’instinct paternel » → brahovic.daskren.ch/l-instinct-paternel/). Remplir pour la fixer. ⚠ Changer l’adresse d’un projet déjà en ligne casse les liens déjà partagés."
+        description: "Laisser vide : l’adresse est tirée du titre (« L’instinct paternel » → brahovic.ch/l-instinct-paternel/). Remplir pour la fixer. ⚠ Changer l’adresse d’un projet déjà en ligne casse les liens déjà partagés."
         type: string
         required: false
         pattern:
