@@ -150,11 +150,13 @@ const SLIDE_MS = 450;
 // Molette : au-delà de WHEEL_THRESHOLD px dans un sens, on passe au projet voisin. Un silence
 // de WHEEL_GAP_MS entre deux événements termine le geste. Si la molette tourne encore
 // WHEEL_REPEAT_MS après un passage, on passe au projet suivant (voir onWheel). Doigt : un
-// balayage d’au moins SWIPE_MIN px.
+// balayage d’au moins SWIPE_MIN px. Vers le bas, un balayage qui part du haut de l’écran
+// (REFRESH_ZONE, en part de sa hauteur) est laissé au navigateur, qui recharge la page.
 const WHEEL_THRESHOLD = 40;
 const WHEEL_GAP_MS = 250;
 const WHEEL_REPEAT_MS = 600;
 const SWIPE_MIN = 60;
+const REFRESH_ZONE = 0.2;
 
 // Les derniers événements d’un geste poussent-ils autant que les précédents ? L’élan du pavé
 // tactile, lui, faiblit : la moyenne des plus récents baisse, même si chacun varie beaucoup.
@@ -973,20 +975,39 @@ export default function Home({
   // Le doigt, sur mobile : un balayage vers le haut ouvre le projet suivant, vers le bas le
   // précédent. Comme pour la molette, un panneau qui peut encore défiler dans ce sens défile ;
   // arrivé au bout, le balayage suivant change de projet.
+  // Vers le bas, le navigateur mobile recharge aussi la page (tirer pour rafraîchir). Les deux
+  // gestes se partagent l’écran : parti du haut (REFRESH_ZONE), le balayage recharge ; parti de
+  // plus bas, il ouvre le projet précédent, et onMove retient le navigateur. Sur le premier
+  // projet, qui n’a pas de précédent, le navigateur recharge d’où que parte le doigt.
   useEffect(() => {
     if (active === null) return;
     let start: { x: number; y: number; next: boolean; prev: boolean } | null = null;
+    // le geste est-il à nous ? décidé au premier mouvement : ensuite, le navigateur ne le rend plus
+    let held: boolean | null = null;
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0];
+      held = null;
       start =
         event.touches.length === 1
           ? {
               x: touch.clientX,
               y: touch.clientY,
               next: !scrollsInside(event.target, 1),
-              prev: !scrollsInside(event.target, -1),
+              prev:
+                at > 0 &&
+                touch.clientY > window.innerHeight * REFRESH_ZONE &&
+                !scrollsInside(event.target, -1),
             }
           : null;
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!start) return;
+      if (held === null) {
+        const touch = event.touches[0];
+        const down = touch.clientY - start.y;
+        held = start.prev && down > 0 && down >= Math.abs(touch.clientX - start.x);
+      }
+      if (held && event.cancelable) event.preventDefault();
     };
     const onEnd = (event: TouchEvent) => {
       const touch = event.changedTouches[0];
@@ -1000,12 +1021,15 @@ export default function Home({
       if (dy < 0 && prev) step(-1);
     };
     window.addEventListener("touchstart", onStart, { passive: true });
+    // passive: false, sinon preventDefault est ignoré
+    window.addEventListener("touchmove", onMove, { passive: false });
     window.addEventListener("touchend", onEnd, { passive: true });
     return () => {
       window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchend", onEnd);
     };
-  }, [active, step]);
+  }, [active, at, step]);
 
   const { tracks, offset, visible, full } = layout(rows, activeIndex);
   // le titre d’une bande sur deux est à droite, en commençant par la première ; la bande d’un
